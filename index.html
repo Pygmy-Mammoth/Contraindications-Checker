@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cancer Biology Atlas</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0B0D14; color: #fff; font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+  .col-mechanism::-webkit-scrollbar-thumb { background: #FF4D6A88; }
+  .col-mechanism::-webkit-scrollbar-track { background: #FF4D6A12; }
+  .col-biomarker::-webkit-scrollbar-thumb { background: #00B4D888; }
+  .col-biomarker::-webkit-scrollbar-track { background: #00B4D812; }
+  .col-intervention::-webkit-scrollbar-thumb { background: #06D6A088; }
+  .col-intervention::-webkit-scrollbar-track { background: #06D6A012; }
+  .col-combination::-webkit-scrollbar-thumb { background: #A855F788; }
+  .col-combination::-webkit-scrollbar-track { background: #A855F712; }
+  .detail-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+
+  .header {
+    padding: 12px 22px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: #0B0D14; position: sticky; top: 0; z-index: 20;
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .header h1 {
+    font-size: 20px; font-weight: 800; letter-spacing: -0.03em;
+    font-family: 'Source Serif 4', Georgia, serif;
+    background: linear-gradient(90deg, #FF4D6A 0%, #FF8C00 15%, #FFD700 30%, #06D6A0 45%, #00B4D8 60%, #4D6DFF 75%, #A855F7 90%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header p { color: rgba(255,255,255,0.65); font-size: 10.5px; font-weight: 500; }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .search-input {
+    background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 50px; padding: 7px 16px; color: #fff; font-size: 12px;
+    outline: none; width: 150px; font-family: Arial, Helvetica, sans-serif; font-weight: 700;
+  }
+  .search-input:focus { border-color: rgba(255,255,255,0.7); box-shadow: 0 0 0 2px rgba(255,255,255,0.15); }
+  .search-input::placeholder { color: rgba(255,255,255,0.7); }
+  }
+  .filter-btn {
+    padding: 10px 32px; border-radius: 50px; cursor: pointer;
+    background: #0F1B38; border: 2px solid #1A2D5A;
+    color: #D4B85C; font-size: 11px; font-weight: 900;
+    font-family: Arial, Helvetica, sans-serif; transition: all 0.2s;
+    letter-spacing: 0.02em; white-space: nowrap; line-height: 1.4; overflow: visible;
+  }
+  .filter-btn:hover { background: #162444; border-color: #D4B85C; }
+  .filter-btn.active-mechanism { background: #FF4D6A; border-color: #FF4D6A; color: #000; border-radius: 50px; }
+  .filter-btn.active-biomarker { background: #00B4D8; border-color: #00B4D8; color: #000; border-radius: 50px; }
+  .filter-btn.active-intervention { background: #06D6A0; border-color: #06D6A0; color: #000; border-radius: 50px; }
+  .filter-btn.active-combination { background: #A855F7; border-color: #A855F7; color: #000; border-radius: 50px; }
+
+  .disclaimer-bar {
+    padding: 8px 22px; background: rgba(255,170,50,0.06);
+    border-bottom: 1px solid rgba(255,170,50,0.12);
+    display: flex; align-items: flex-start; gap: 9px;
+  }
+  .disclaimer-icon { font-size: 13px; margin-top: 1px; flex-shrink: 0; }
+  .disclaimer-text { font-size: 10px; color: rgba(255,200,120,0.7); line-height: 1.5; }
+  .disclaimer-text strong { color: rgba(255,200,120,0.9); font-weight: 700; }
+  .disclaimer-close {
+    margin-left: auto; background: none; border: none; color: rgba(255,255,255,0.25);
+    font-size: 14px; cursor: pointer; flex-shrink: 0; padding: 0 2px;
+  }
+  .disclaimer-close:hover { color: rgba(255,255,255,0.5); }
+
+  .credits-bar {
+    padding: 10px 22px; background: rgba(255,255,255,0.02);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  }
+  .credits-text { font-size: 9.5px; color: rgba(255,255,255,0.7); line-height: 1.5; text-align: center; }
+  .credits-text a { color: #C084FC; text-decoration: none; font-weight: 700; }
+  .credits-text a:hover { color: #D8B4FE; }
+  .credits-divider { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+
+  .cancer-bar {
+    padding: 7px 22px 8px; border-bottom: 1px solid rgba(255,255,255,0.04);
+    background: rgba(255,255,255,0.01); display: flex; align-items: center; gap: 10px;
+  }
+  .cancer-bar-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.3); white-space: nowrap; }
+  .cancer-select {
+    background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 50px; padding: 6px 30px 6px 16px; color: #eee; font-size: 12px;
+    font-weight: 600; font-family: 'IBM Plex Sans', sans-serif;
+    outline: none; cursor: pointer; min-width: 210px;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; transition: all 0.2s;
+  }
+  .cancer-select:focus { border-color: #F5A623; box-shadow: 0 0 0 2px #F5A62333; }
+  .cancer-select.has-value { border-color: #F5A623; color: #F5A623; background-color: #F5A62312; }
+  .cancer-select option { background: #1a1c28; color: #eee; }
+  .cancer-clear {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: #aaa; border-radius: 50px; width: 26px; height: 26px; cursor: pointer;
+    font-size: 13px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .cancer-info {
+    padding: 8px 22px; background: rgba(245,166,35,0.04);
+    border-bottom: 1px solid rgba(245,166,35,0.12);
+    display: flex; align-items: flex-start; gap: 10px; animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+  .cancer-info-icon { width: 28px; height: 28px; min-width: 28px; border-radius: 7px; background: linear-gradient(135deg, #F5A623, #E8951B); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
+  .cancer-info-title { font-size: 12px; font-weight: 700; color: #F5A623; margin-bottom: 1px; font-family: 'Source Serif 4', Georgia, serif; }
+  .cancer-info-text { font-size: 10.5px; color: rgba(255,255,255,0.4); line-height: 1.45; }
+  .cancer-info-close { margin-left: auto; background: none; border: none; color: rgba(255,255,255,0.3); font-size: 15px; cursor: pointer; }
+  .cancer-info-nodes { font-size: 9.5px; color: #F5A623; margin-top: 2px; font-weight: 600; }
+
+  .back-bar {
+    padding: 6px 22px; background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 16px; border-radius: 50px; cursor: pointer;
+    background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.85); font-size: 11px; font-weight: 700;
+    font-family: Arial, Helvetica, sans-serif; transition: all 0.2s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); color: #fff; }
+  .back-btn .arrow { font-size: 14px; line-height: 1; }
+  .back-context { font-size: 10px; color: rgba(255,255,255,0.4); font-weight: 500; }
+
+  #mainArea { display: flex; min-height: 0; flex: 1; }
+  .columns { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; position: relative; overflow: hidden; transition: grid-template-columns 0.3s; height: 100%; }
+  .columns.with-panel { grid-template-columns: 1fr 1fr 1fr 1fr 340px; }
+  .column { padding: 10px 8px; overflow-y: auto; border-right: 1px solid rgba(255,255,255,0.04); min-height: 0; }
+  .col-mechanism { background: linear-gradient(180deg, rgba(255,77,106,0.03) 0%, transparent 30%); }
+  .col-biomarker { background: linear-gradient(180deg, rgba(0,180,216,0.03) 0%, transparent 30%); }
+  .col-intervention { background: linear-gradient(180deg, rgba(6,214,160,0.03) 0%, transparent 30%); }
+  .col-combination { background: linear-gradient(180deg, rgba(168,85,247,0.04) 0%, transparent 30%); }
+
+  .col-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 0 3px; }
+  .col-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .col-dot-mechanism { background: #FF4D6A; box-shadow: 0 0 8px #FF4D6A; }
+  .col-dot-biomarker { background: #00B4D8; box-shadow: 0 0 8px #00B4D8; }
+  .col-dot-intervention { background: #06D6A0; box-shadow: 0 0 8px #06D6A0; }
+  .col-dot-combination { background: #A855F7; box-shadow: 0 0 8px #A855F7; }
+  .col-label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .col-label-mechanism { color: #FF4D6A; }
+  .col-label-biomarker { color: #00B4D8; }
+  .col-label-intervention { color: #06D6A0; }
+  .col-label-combination { color: #A855F7; }
+  .col-count { font-size: 9px; color: rgba(255,255,255,0.6); font-weight: 500; }
+
+  .card {
+    padding: 10px 11px; border-radius: 10px; cursor: pointer;
+    border: 1.5px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02);
+    margin-bottom: 5px; transition: all 0.3s ease; position: relative;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.15); }
+  .card.dimmed { opacity: 0.12; pointer-events: none; }
+
+  .card.active-mechanism { border-color: #FF4D6A; background: #FF4D6A22; box-shadow: 0 0 18px #FF4D6A33; }
+  .card.active-biomarker { border-color: #00B4D8; background: #00B4D822; box-shadow: 0 0 18px #00B4D833; }
+  .card.active-intervention { border-color: #06D6A0; background: #06D6A022; box-shadow: 0 0 18px #06D6A033; }
+  .card.active-combination { border-color: #A855F7; background: #A855F722; box-shadow: 0 0 18px #A855F733; }
+
+  .card.connected-mechanism { border-color: #FF4D6A; background: #FF4D6A15; animation: pulseRed 2s ease-in-out infinite; }
+  .card.connected-biomarker { border-color: #00B4D8; background: #00B4D815; animation: pulseCyan 2s ease-in-out infinite; }
+  .card.connected-intervention { border-color: #06D6A0; background: #06D6A015; animation: pulseGreen 2s ease-in-out infinite; }
+  .card.connected-combination { border-color: #A855F7; background: #A855F715; animation: pulsePurple 2s ease-in-out infinite; }
+
+  @keyframes pulseRed { 0%,100%{box-shadow:0 0 6px #FF4D6A33}50%{box-shadow:0 0 18px #FF4D6A55} }
+  @keyframes pulseCyan { 0%,100%{box-shadow:0 0 6px #00B4D833}50%{box-shadow:0 0 18px #00B4D855} }
+  @keyframes pulseGreen { 0%,100%{box-shadow:0 0 6px #06D6A033}50%{box-shadow:0 0 18px #06D6A055} }
+  @keyframes pulsePurple { 0%,100%{box-shadow:0 0 6px #A855F733}50%{box-shadow:0 0 18px #A855F755} }
+
+  .conn-badge {
+    position: absolute; top: -5px; right: -5px; z-index: 10;
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; color: #fff; border: 2px solid #0B0D14;
+  }
+  .conn-badge-mechanism { background: #FF4D6A; }
+  .conn-badge-biomarker { background: #00B4D8; }
+  .conn-badge-intervention { background: #06D6A0; }
+  .conn-badge-combination { background: #A855F7; }
+
+  .conn-bar { position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; }
+  .conn-bar-mechanism { background: #FF4D6A; box-shadow: 0 0 5px #FF4D6A; }
+  .conn-bar-biomarker { background: #00B4D8; box-shadow: 0 0 5px #00B4D8; }
+  .conn-bar-intervention { background: #06D6A0; box-shadow: 0 0 5px #06D6A0; }
+  .conn-bar-combination { background: #A855F7; box-shadow: 0 0 5px #A855F7; }
+
+  .card-inner { display: flex; align-items: flex-start; gap: 8px; }
+  .card-icon {
+    width: 22px; height: 22px; min-width: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; margin-top: 1px;
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.3);
+  }
+  .card-icon.lit-mechanism { background: linear-gradient(135deg, #FF4D6A, #FF2D55); color: #fff; }
+  .card-icon.lit-biomarker { background: linear-gradient(135deg, #00B4D8, #0096C7); color: #fff; }
+  .card-icon.lit-intervention { background: linear-gradient(135deg, #06D6A0, #05C793); color: #fff; }
+  .card-icon.lit-combination { background: linear-gradient(135deg, #A855F7, #9333EA); color: #fff; }
+
+  .card-title { font-size: 11px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 2px; font-family: 'Source Serif 4', Georgia, serif; }
+  .card-title.lit-mechanism { color: #FF4D6A; }
+  .card-title.lit-biomarker { color: #00B4D8; }
+  .card-title.lit-intervention { color: #06D6A0; }
+  .card-title.lit-combination { color: #A855F7; }
+  .card-short { font-size: 10px; color: rgba(255,255,255,0.7); line-height: 1.45; }
+
+  .card-cancer-tags { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+  .cancer-tag { font-size: 8px; padding: 1px 5px; border-radius: 8px; background: #F5A62322; color: #F5A623; font-weight: 600; }
+
+  /* Combo drug pills on combo cards */
+  .combo-drugs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .combo-drug-pill { font-size: 8.5px; padding: 2px 7px; border-radius: 10px; background: #06D6A025; border: 1px solid #06D6A050; color: #2AECC8; font-weight: 600; }
+  .combo-plus { font-size: 9px; color: #A855F7; font-weight: 800; align-self: center; }
+
+  /* Detail Panel */
+  .detail-panel {
+    background: #0E1018; border-left: 2px solid rgba(255,255,255,0.06);
+    overflow-y: auto; padding: 18px 16px; animation: slideRight 0.3s ease-out;
+  }
+  @keyframes slideRight { from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)} }
+  .detail-close {
+    float: right; position: sticky; top: 0;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: #aaa; border-radius: 7px; width: 26px; height: 26px; cursor: pointer;
+    font-size: 14px; display: flex; align-items: center; justify-content: center; z-index: 2;
+  }
+  .detail-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 16px; font-size: 9px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .badge-mechanism { background: #FF4D6A22; border: 1px solid #FF4D6A44; color: #FF4D6A; }
+  .badge-biomarker { background: #00B4D822; border: 1px solid #00B4D844; color: #00B4D8; }
+  .badge-intervention { background: #06D6A022; border: 1px solid #06D6A044; color: #06D6A0; }
+  .badge-combination { background: #A855F722; border: 1px solid #A855F744; color: #A855F7; }
+  .detail-title { font-size: 16px; font-weight: 800; color: #F2F2F8; font-family: 'Source Serif 4', Georgia, serif; line-height: 1.3; margin-bottom: 8px; }
+  .detail-text { color: rgba(255,255,255,0.75); font-size: 11.5px; line-height: 1.65; margin-bottom: 14px; }
+  .section-label { color: rgba(255,255,255,0.3); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; margin-top: 2px; }
+
+  .conn-summary { margin-bottom: 14px; }
+  .conn-summary-item {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 8px; border-radius: 7px; margin-bottom: 3px; cursor: pointer; transition: background 0.2s;
+  }
+  .conn-summary-item:hover { background: rgba(255,255,255,0.05); }
+  .conn-num {
+    width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .conn-num-mechanism { background: #FF4D6A; }
+  .conn-num-biomarker { background: #00B4D8; }
+  .conn-num-intervention { background: #06D6A0; }
+  .conn-num-combination { background: #A855F7; }
+  .conn-summary-name { font-size: 11px; font-weight: 600; flex: 1; }
+  .conn-summary-name-mechanism { color: #FF4D6A; }
+  .conn-summary-name-biomarker { color: #00B4D8; }
+  .conn-summary-name-intervention { color: #06D6A0; }
+  .conn-summary-name-combination { color: #A855F7; }
+  .conn-summary-cat { font-size: 8px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+
+  .cancer-chip { padding: 3px 9px; border-radius: 12px; cursor: pointer; font-size: 9.5px; font-weight: 600; background: #F5A62322; border: 1px solid #F5A62344; color: #F5A623; font-family: 'IBM Plex Sans', sans-serif; }
+  .conn-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+
+  .ref-card { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px 11px; margin-bottom: 5px; }
+  .ref-link { font-size: 10.5px; font-weight: 700; text-decoration: none; line-height: 1.4; display: block; margin-bottom: 4px; }
+  .ref-link-mechanism { color: #FF4D6A; }
+  .ref-link-biomarker { color: #00B4D8; }
+  .ref-link-intervention { color: #06D6A0; }
+  .ref-link-combination { color: #A855F7; }
+  .ref-synopsis { color: rgba(255,255,255,0.4); font-size: 10px; line-height: 1.55; }
+
+  /* === SIDE EFFECTS MODULE === */
+  .se-tabs { display:flex; gap:0; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .se-tab { padding:8px 14px; font-size:10px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; cursor:pointer; border:none; background:none; color:rgba(255,255,255,0.35); border-bottom:2px solid transparent; font-family:'IBM Plex Sans',sans-serif; transition:all 0.2s; }
+  .se-tab:hover { color:rgba(255,255,255,0.6); }
+  .se-tab.active { color:#F5A623; border-bottom-color:#F5A623; }
+  .se-tab-content { display:none; }
+  .se-tab-content.active { display:block; }
+  .se-view-toggle { display:flex; gap:0; margin-bottom:12px; background:rgba(255,255,255,0.04); border-radius:20px; padding:2px; }
+  .se-view-btn { flex:1; padding:6px 10px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; border:none; background:none; color:rgba(255,255,255,0.35); cursor:pointer; border-radius:18px; font-family:'IBM Plex Sans',sans-serif; transition:all 0.2s; }
+  .se-view-btn.active { background:rgba(255,255,255,0.1); color:#fff; }
+  .se-trial-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px; font-size:9px; font-weight:700; background:rgba(255,200,50,0.1); border:1px solid rgba(255,200,50,0.25); color:#F5C832; margin-bottom:10px; }
+  .se-organ { margin-bottom:6px; border:1px solid rgba(255,255,255,0.06); border-radius:10px; overflow:hidden; }
+  .se-organ-header { display:flex; align-items:center; gap:8px; padding:10px 12px; cursor:pointer; background:rgba(255,255,255,0.02); transition:background 0.2s; }
+  .se-organ-header:hover { background:rgba(255,255,255,0.05); }
+  .se-organ-icon { font-size:16px; flex-shrink:0; }
+  .se-organ-name { font-size:11.5px; font-weight:700; color:#fff; flex:1; }
+  .se-organ-count { font-size:9px; color:rgba(255,255,255,0.35); font-weight:600; }
+  .se-organ-arrow { font-size:10px; color:rgba(255,255,255,0.25); transition:transform 0.2s; }
+  .se-organ.open .se-organ-arrow { transform:rotate(90deg); }
+  .se-organ-body { display:none; padding:0 12px 10px; }
+  .se-organ.open .se-organ-body { display:block; }
+  .se-effect { margin-bottom:8px; border:1px solid rgba(255,255,255,0.04); border-radius:8px; overflow:hidden; }
+  .se-effect-header { display:flex; align-items:center; gap:6px; padding:8px 10px; cursor:pointer; transition:background 0.2s; }
+  .se-effect-header:hover { background:rgba(255,255,255,0.03); }
+  .se-effect-name { font-size:10.5px; font-weight:700; color:rgba(255,255,255,0.9); flex:1; }
+  .se-effect-freq { font-size:8.5px; font-weight:600; padding:2px 7px; border-radius:10px; white-space:nowrap; }
+  .se-freq-vcommon { background:rgba(255,77,106,0.15); color:#FF6B8A; }
+  .se-freq-common { background:rgba(255,180,50,0.15); color:#FFB432; }
+  .se-freq-uncommon { background:rgba(100,200,255,0.12); color:#64C8FF; }
+  .se-effect-arrow { font-size:9px; color:rgba(255,255,255,0.2); transition:transform 0.2s; }
+  .se-effect.open .se-effect-arrow { transform:rotate(90deg); }
+  .se-effect-body { display:none; padding:4px 10px 10px; }
+  .se-effect.open .se-effect-body { display:block; }
+  .se-source-tag { font-size:8px; font-weight:700; padding:1px 6px; border-radius:8px; background:rgba(168,85,247,0.12); color:#C084FC; margin-left:4px; }
+  .se-grade { margin-bottom:6px; border-left:3px solid rgba(255,255,255,0.1); padding:6px 10px; border-radius:0 6px 6px 0; background:rgba(255,255,255,0.015); }
+  .se-grade-header { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .se-grade-badge { font-size:9px; font-weight:800; padding:1px 6px; border-radius:6px; color:#fff; }
+  .se-grade-1 { background:#06D6A0; }
+  .se-grade-2 { background:#F5A623; }
+  .se-grade-3 { background:#FF6B35; }
+  .se-grade-4 { background:#FF2D55; }
+  .se-grade-ctcae { font-size:9px; color:rgba(255,255,255,0.4); font-style:italic; }
+  .se-grade-mgmt { font-size:10px; color:rgba(255,255,255,0.7); line-height:1.6; margin-top:4px; }
+  .se-skin-select { width:100%; padding:7px 10px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#fff; font-size:10.5px; font-family:'IBM Plex Sans',sans-serif; font-weight:600; margin-bottom:8px; cursor:pointer; appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; }
+  .se-skin-select option { background:#1a1a2e; color:#fff; }
+  .se-mgmt-ref { font-size:9px; color:rgba(255,255,255,0.3); margin-top:12px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06); }
+  .se-mgmt-ref a { color:#F5A623; text-decoration:none; }
+  .se-mgmt-ref a:hover { text-decoration:underline; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-row">
+    <div>
+      <h1>Cancer Biology Atlas</h1>
+      <p>Select a cancer type · Click cards to see numbered connections · 4 categories</p>
+    </div>
+    <div class="controls">
+      <input class="search-input" type="text" placeholder="Search..." id="searchInput">
+      <button class="filter-btn" data-cat="mechanism" onclick="toggleFilter('mechanism')" style="border-radius:50px;background:#0F1B38;color:#D4B85C;border:2px solid #1A2D5A">⚙ Mechanisms</button>
+      <button class="filter-btn" data-cat="biomarker" onclick="toggleFilter('biomarker')" style="border-radius:50px;background:#0F1B38;color:#D4B85C;border:2px solid #1A2D5A">◎ Biomarkers</button>
+      <button class="filter-btn" data-cat="intervention" onclick="toggleFilter('intervention')" style="border-radius:50px;background:#0F1B38;color:#D4B85C;border:2px solid #1A2D5A">✦ Interventions</button>
+      <button class="filter-btn" data-cat="combination" onclick="toggleFilter('combination')" style="border-radius:50px;background:#0F1B38;color:#D4B85C;border:2px solid #1A2D5A">⊕ Combination Therapies</button>
+    </div>
+  </div>
+</div>
+
+<div class="cancer-bar" id="cancerBar"></div>
+<div class="cancer-info hidden" id="cancerInfo"></div>
+<div class="back-bar hidden" id="backBar">
+  <button class="back-btn" onclick="goBack()"><span class="arrow">←</span> Back</button>
+  <span class="back-context" id="backContext"></span>
+</div>
+
+<div id="mainArea">
+  <div class="columns" id="columns">
+    <div class="column col-mechanism" id="col-mechanism">
+      <div class="col-header"><div class="col-dot col-dot-mechanism"></div><span class="col-label col-label-mechanism">Mechanisms</span><span class="col-count" id="count-mechanism"></span></div>
+      <div id="cards-mechanism"></div>
+    </div>
+    <div class="column col-biomarker" id="col-biomarker">
+      <div class="col-header"><div class="col-dot col-dot-biomarker"></div><span class="col-label col-label-biomarker">Biomarkers</span><span class="col-count" id="count-biomarker"></span></div>
+      <div id="cards-biomarker"></div>
+    </div>
+    <div class="column col-intervention" id="col-intervention">
+      <div class="col-header"><div class="col-dot col-dot-intervention"></div><span class="col-label col-label-intervention">Interventions</span><span class="col-count" id="count-intervention"></span></div>
+      <div id="cards-intervention"></div>
+    </div>
+    <div class="column col-combination" id="col-combination">
+      <div class="col-header"><div class="col-dot col-dot-combination"></div><span class="col-label col-label-combination">Combination Therapies</span><span class="col-count" id="count-combination"></span></div>
+      <div id="cards-combination"></div>
+    </div>
+    <div class="detail-panel hidden" id="detailPanel"></div>
+  </div>
+</div>
+
+<div class="disclaimer-bar" id="disclaimerBar">
+  <span class="disclaimer-icon">⚠️</span>
+  <div class="disclaimer-text"><strong>For Educational &amp; Informational Purposes Only.</strong> This application does not provide medical advice, diagnosis, or treatment. Content is intended for healthcare professionals and students as a reference tool. Always consult qualified healthcare providers for clinical decisions. Information may not reflect the most current research or guidelines.</div>
+</div>
+
+<div class="credits-bar">
+  <div class="credits-text">
+    Developed in collaboration with <a href="https://claude.ai" target="_blank">Claude.ai</a> and the founders of <a href="#">Pygmy Mammoth</a><br>
+    Pygmy Mammoth Oncology and Chronic Illness Platform Series · February 2026
+  </div>
+</div>
+
+<script>
+const ICONS={mechanism:"⚙",biomarker:"◎",intervention:"✦",combination:"⊕"};
+const COLORS={mechanism:"#FF4D6A",biomarker:"#00B4D8",intervention:"#06D6A0",combination:"#A855F7"};
+
+const CANCER_TYPES=[
+  {id:"ct_nsclc",name:"NSCLC (Lung)",desc:"Non-small cell lung cancer — driven by EGFR, ALK, KRAS, PD-L1.",nodes:["m1","m7","m8","m9","b1","b11","b12","i1","i10","c1","c2"]},
+  {id:"ct_sclc",name:"SCLC (Lung)",desc:"Small cell lung cancer — aggressive with TP53/RB1 loss, high TMB.",nodes:["m1","m2","m3","m8","m9","b3","b4","b12","i3","i10","c3"]},
+  {id:"ct_breast_hr",name:"Breast (HR+)",desc:"Hormone receptor-positive — estrogen/cell cycle driven.",nodes:["m1","m2","m6","b2","b3","b4","b8","b13","i2","i3","i8","i12"]},
+  {id:"ct_breast_tn",name:"Breast (Triple-Neg)",desc:"Triple-negative — BRCA-mutated, immune-responsive subtypes.",nodes:["m1","m3","m6","m8","m9","b3","b8","b12","b13","i10","i12","i8","c4"]},
+  {id:"ct_breast_her2",name:"Breast (HER2+)",desc:"HER2-amplified — trastuzumab/T-DXd transform outcomes.",nodes:["m1","b2","i2","m6","b8","i8","c5"]},
+  {id:"ct_crc",name:"Colorectal",desc:"WNT/APC, RAS-MAPK driven. MSI-H responds to IO.",nodes:["m1","m2","m5","m7","m8","m10","b3","b7","b8","b11","b14","i7","i8","i10","i13","c6","c7"]},
+  {id:"ct_melanoma",name:"Melanoma",desc:"High TMB, BRAF-driven, paradigm for immunotherapy.",nodes:["m1","m4","m8","m9","b6","b11","b12","i10","c8","c9"]},
+  {id:"ct_rcc",name:"Renal Cell (Kidney)",desc:"VHL-driven; anti-angiogenic + IO combinations.",nodes:["m5","m8","b7","b11","i7","i10","c10","c11"]},
+  {id:"ct_ovarian",name:"Ovarian",desc:"High BRCA/HRD, PARP + platinum sensitive.",nodes:["m3","m5","m6","m9","b5","b7","b13","i4","i7","i12","c12"]},
+  {id:"ct_prostate",name:"Prostate",desc:"Androgen-driven; HRR mutations → PARP inhibitors.",nodes:["m1","m2","m9","b3","b8","b13","i3","i8","i12"]},
+  {id:"ct_pancreatic",name:"Pancreatic",desc:"KRAS-driven, inflammatory TME, poor prognosis.",nodes:["m1","m2","m7","m10","b3","b13","b14","i12","i13"]},
+  {id:"ct_hcc",name:"Liver (HCC)",desc:"Inflammation-driven, angiogenic. Atezo+Bev frontline.",nodes:["m5","m7","m8","m10","b7","b14","i7","i10","i13","c13","c14"]},
+  {id:"ct_glioblastoma",name:"Glioblastoma",desc:"TERT mutations, EGFR amp, limited options.",nodes:["m1","m4","m5","m8","b1","b6","b7","i1","i7"]},
+  {id:"ct_cll",name:"CLL / Lymphoma",desc:"BCL-2 driven — venetoclax, BTK, CAR-T.",nodes:["m3","m4","m8","b5","b6","i4","i11","c15"]},
+  {id:"ct_aml",name:"AML",desc:"IDH, FLT3, NPM1 mutations. Venetoclax combos standard.",nodes:["m1","m3","m7","m9","b5","i4","i9","c16"]},
+  {id:"ct_myeloma",name:"Multiple Myeloma",desc:"Proteasome inhibitors, IMiDs, anti-CD38, BCMA CAR-T.",nodes:["m3","m4","m8","i4","i11"]},
+  {id:"ct_bladder",name:"Bladder",desc:"TERT mutations, high TMB, IO responsive.",nodes:["m4","m8","m9","b4","b6","b11","b12","i10","c17"]},
+  {id:"ct_gastric",name:"Gastric / Esophageal",desc:"HER2 subset, PD-L1-guided IO.",nodes:["m1","m5","m6","m8","b2","b7","b9","b11","i2","i7","i10"]},
+  {id:"ct_head_neck",name:"Head & Neck",desc:"HPV subset, pembrolizumab first-line R/M.",nodes:["m1","m5","m8","b1","b7","b10","b11","i1","i7","i10"]},
+  {id:"ct_sarcoma",name:"Sarcoma",desc:"GIST (KIT/PDGFRA), MDM2-amp liposarcoma, DFSP, Ewing. TKIs central to treatment.",nodes:["m1","m2","m3","m5","m6","b3","b7","b9","b15","i5","i7","i14","c18","c19"]},
+];
+
+const nodeToCancerTypes={};
+CANCER_TYPES.forEach(ct=>{ct.nodes.forEach(nid=>{if(!nodeToCancerTypes[nid])nodeToCancerTypes[nid]=[];nodeToCancerTypes[nid].push(ct.id);});});
+
+const DATA=[
+  // === MECHANISMS ===
+  {id:"m1",category:"mechanism",name:"Sustained Proliferative Signaling",short:"Growth signal autonomy via EGFR, HER2, RAS-MAPK, PI3K-AKT.",detail:"Cancer cells deregulate proliferative signals through autocrine stimulation, receptor overexpression, or constitutive pathway activation.",connections:["b1","b2","i1","i2","m7"],references:[{title:"Hanahan & Weinberg. Hallmarks of Cancer. Cell 2011.",synopsis:"Landmark cancer biology framework.",url:"https://doi.org/10.1016/j.cell.2011.02.013"}]},
+  {id:"m2",category:"mechanism",name:"Evading Growth Suppressors",short:"TP53/RB1 inactivation removes cell cycle brakes.",detail:"Loss of p53 and Rb checkpoints allows damaged cells to proliferate.",connections:["b3","b4","i3","m1"],references:[{title:"Sherr & McCormick. RB and p53 in cancer. Cancer Cell 2002.",synopsis:"How both suppressor pathways are disrupted.",url:"https://doi.org/10.1016/S1535-6108(02)00102-2"}]},
+  {id:"m3",category:"mechanism",name:"Resisting Cell Death",short:"Apoptosis disabled via BCL-2/MCL-1 overexpression.",detail:"Anti-apoptotic proteins block programmed cell death, enabling therapy resistance.",connections:["b5","i4","i5","m2"],references:[{title:"Adams & Cory. BCL-2 and apoptosis. Cell Death Differ 2018.",synopsis:"BCL-2 family role in cancer.",url:"https://doi.org/10.1038/cdd.2017.161"}]},
+  {id:"m4",category:"mechanism",name:"Replicative Immortality",short:"Telomerase reactivation enables unlimited division.",detail:"~90% of cancers reactivate TERT; others use ALT.",connections:["b6","i6"],references:[{title:"Shay & Wright. Telomeres. Nat Rev Genet 2019.",synopsis:"Telomerase and cancer immortality.",url:"https://doi.org/10.1038/s41576-019-0099-1"}]},
+  {id:"m5",category:"mechanism",name:"Inducing Angiogenesis",short:"VEGF-driven blood vessel recruitment.",detail:"Abnormal vasculature via VEGF/FGF/PDGF upregulation.",connections:["b7","i7","m6"],references:[{title:"Ferrara & Kerbel. Angiogenesis. Nature 2005.",synopsis:"VEGF targeting in cancer.",url:"https://doi.org/10.1038/nature04483"}]},
+  {id:"m6",category:"mechanism",name:"Invasion & Metastasis",short:"EMT enables distant organ colonization.",detail:"SNAIL/TWIST/ZEB drive invasion; causes ~90% of cancer deaths.",connections:["b8","b9","i8","m5"],references:[{title:"Lambert et al. Metastasis principles. Cell 2017.",synopsis:"Metastatic cascade review.",url:"https://doi.org/10.1016/j.cell.2016.11.037"}]},
+  {id:"m7",category:"mechanism",name:"Metabolic Reprogramming",short:"Warburg effect — aerobic glycolysis.",detail:"MYC/RAS/p53 loss drive glycolysis and glutamine addiction.",connections:["b10","i9","m1"],references:[{title:"Vander Heiden et al. Warburg Effect. Science 2009.",synopsis:"Why cancer uses glycolysis.",url:"https://doi.org/10.1126/science.1160809"}]},
+  {id:"m8",category:"mechanism",name:"Immune Evasion",short:"PD-L1, Tregs, MDSCs suppress anti-tumor immunity.",detail:"Checkpoint upregulation and immunosuppressive TME enable immune escape.",connections:["b11","b12","i10","i11","m5"],references:[{title:"Chen & Mellman. Cancer-Immunity Cycle. Immunity 2013.",synopsis:"How tumors disrupt immune recognition.",url:"https://doi.org/10.1016/j.immuni.2013.07.012"}]},
+  {id:"m9",category:"mechanism",name:"Genome Instability",short:"Defective DNA repair → mutation accumulation.",detail:"MMR, HR, NER defects drive mutagenesis and chromosomal instability.",connections:["b3","b13","i12","i3","m2"],references:[{title:"Lord & Ashworth. DDR and therapy. Nature 2012.",synopsis:"PARP inhibitor synthetic lethality.",url:"https://doi.org/10.1038/nature10760"}]},
+  {id:"m10",category:"mechanism",name:"Tumor-Promoting Inflammation",short:"NF-κB/STAT3-driven chronic inflammation.",detail:"IL-6, TNF-α, TAMs create pro-tumorigenic environment.",connections:["b14","i13","m8","m5"],references:[{title:"Grivennikov et al. Inflammation and Cancer. Cell 2010.",synopsis:"Inflammation-cancer link.",url:"https://doi.org/10.1016/j.cell.2010.01.025"}]},
+
+  // === BIOMARKERS ===
+  {id:"b1",category:"biomarker",name:"EGFR Mutations",short:"Exon 19 del, L858R in ~15-30% NSCLC.",detail:"Standard-of-care testing guides TKI selection.",connections:["m1","i1"],references:[{title:"Lynch et al. EGFR mutations. NEJM 2004.",synopsis:"EGFR as basis for targeted therapy.",url:"https://doi.org/10.1056/NEJMoa040938"}]},
+  {id:"b2",category:"biomarker",name:"HER2 Overexpression",short:"~20% breast/gastric; HER2-low emerging.",detail:"IHC/FISH detection. Activates RAS-MAPK/PI3K-AKT.",connections:["m1","i2"],references:[{title:"Slamon et al. Trastuzumab. NEJM 2001.",synopsis:"HER2-targeted therapy validation.",url:"https://doi.org/10.1056/NEJM200103153441101"}]},
+  {id:"b3",category:"biomarker",name:"TP53 Mutations",short:"~50% of all cancers. Gain-of-function hotspots.",detail:"R175H, R248W, R273H with dominant-negative effects.",connections:["m2","m9","i3"],references:[{title:"Kastenhuber & Lowe. p53 in Context. Cell 2017.",synopsis:"Context-dependent p53 biology.",url:"https://doi.org/10.1016/j.cell.2017.08.028"}]},
+  {id:"b4",category:"biomarker",name:"RB1 Loss",short:"Near-universal in SCLC; G1/S checkpoint loss.",detail:"Creates dependencies exploitable by CDK4/6i.",connections:["m2","i3"],references:[{title:"Dick & Rubin. RB function. NRMCB 2013.",synopsis:"RB in tumorigenesis.",url:"https://doi.org/10.1038/nrm3567"}]},
+  {id:"b5",category:"biomarker",name:"BCL-2 Overexpression",short:"CLL/follicular lymphoma; predicts venetoclax.",detail:"t(14;18) translocation blocks apoptosis.",connections:["m3","i4"],references:[{title:"Roberts et al. Venetoclax CLL. NEJM 2016.",synopsis:"BCL-2 as druggable target.",url:"https://doi.org/10.1056/NEJMoa1513257"}]},
+  {id:"b6",category:"biomarker",name:"TERT Promoter Mutations",short:"Melanoma ~80%, glioma, bladder.",detail:"C228T/C250T create ETS binding sites.",connections:["m4","i6"],references:[{title:"Horn et al. TERT mutations. Science 2013.",synopsis:"Non-coding driver mutations.",url:"https://doi.org/10.1126/science.1230062"}]},
+  {id:"b7",category:"biomarker",name:"VEGF/VEGFR Expression",short:"Angiogenesis driver; anti-VEGF response predictor.",detail:"High in RCC, CRC, ovarian.",connections:["m5","i7"],references:[{title:"Hurwitz et al. Bevacizumab mCRC. NEJM 2004.",synopsis:"Anti-VEGF survival benefit.",url:"https://doi.org/10.1056/NEJMoa032691"}]},
+  {id:"b8",category:"biomarker",name:"Circulating Tumor Cells",short:"CTC count predicts metastatic prognosis.",detail:"≥5/7.5mL = poor prognosis in mBC.",connections:["m6","i8"],references:[{title:"Cristofanilli et al. CTCs. NEJM 2004.",synopsis:"CTC prognostic biomarker.",url:"https://doi.org/10.1056/NEJMoa040766"}]},
+  {id:"b9",category:"biomarker",name:"E-cadherin / EMT Markers",short:"E-cadherin loss = invasive potential.",detail:"SNAIL/ZEB-mediated downregulation.",connections:["m6"],references:[{title:"Nieto et al. EMT 2016. Cell.",synopsis:"EMT programs and clinical relevance.",url:"https://doi.org/10.1016/j.cell.2016.06.028"}]},
+  {id:"b10",category:"biomarker",name:"FDG-PET Metabolic Activity",short:"SUVmax reflects Warburg effect.",detail:"Staging, response, recurrence detection.",connections:["m7"],references:[{title:"Gambhir. PET imaging. NRC 2002.",synopsis:"Metabolic imaging in oncology.",url:"https://doi.org/10.1038/nrc882"}]},
+  {id:"b11",category:"biomarker",name:"PD-L1 Expression",short:"TPS ≥50% predicts pembrolizumab benefit.",detail:"Imperfect but standard IO biomarker.",connections:["m8","i10"],references:[{title:"Reck et al. KEYNOTE-024. NEJM 2016.",synopsis:"Pembrolizumab in PD-L1+ NSCLC.",url:"https://doi.org/10.1056/NEJMoa1606774"}]},
+  {id:"b12",category:"biomarker",name:"Tumor Mutational Burden",short:"≥10 mut/Mb → IO response predictor.",detail:"FDA pan-tumor pembrolizumab biomarker.",connections:["m8","m9","i10"],references:[{title:"Marabelle et al. TMB. Lancet Oncol 2020.",synopsis:"TMB predicts pembrolizumab response.",url:"https://doi.org/10.1016/S1470-2045(20)30445-9"}]},
+  {id:"b13",category:"biomarker",name:"BRCA1/2 Mutations",short:"HRD → PARP/platinum sensitivity.",detail:"60-80% breast, 20-40% ovarian cancer risk.",connections:["m9","i12"],references:[{title:"Moore et al. Olaparib SOLO-1. NEJM 2018.",synopsis:"PARP inhibitor in BRCA ovarian cancer.",url:"https://doi.org/10.1056/NEJMoa1810858"}]},
+  {id:"b14",category:"biomarker",name:"IL-6 / CRP Inflammation",short:"JAK-STAT3 driver; poor prognosis marker.",detail:"Elevated in pancreatic, lung, CRC, ovarian.",connections:["m10","i13"],references:[{title:"Kumari et al. IL-6. Tumour Biol 2016.",synopsis:"IL-6 in cancer progression.",url:"https://doi.org/10.1007/s13277-016-5098-7"}]},
+  {id:"b15",category:"biomarker",name:"KIT / PDGFRA Mutations",short:"~85% GIST harbor KIT or PDGFRA mutations; drives imatinib sensitivity.",detail:"KIT exon 11 mutations are most common (~65-70% GIST) and predict best imatinib response. KIT exon 9 mutations (~10%) respond better to higher-dose imatinib or sunitinib. PDGFRA D842V (~5-6%) is resistant to imatinib but sensitive to avapritinib. Also relevant in DFSP (PDGFB rearrangement) and systemic mastocytosis.",connections:["m1","i14"],references:[{title:"Hirota S et al. Gain-of-function mutations of c-kit in human gastrointestinal stromal tumors. Science 1998;279(5350):577-580.",synopsis:"Landmark discovery of KIT mutations driving GIST oncogenesis.",url:"https://doi.org/10.1126/science.279.5350.577"},{title:"Heinrich MC et al. Kinase mutations and imatinib response in patients with metastatic GIST. JCO 2003;21(23):4342-4349.",synopsis:"KIT/PDGFRA mutation type predicts imatinib response in GIST.",url:"https://doi.org/10.1200/JCO.2003.04.190"}]},
+
+  // === INTERVENTIONS ===
+  {id:"i1",category:"intervention",name:"EGFR TKIs",short:"Osimertinib, erlotinib, gefitinib.",detail:"Osimertinib 3rd-gen first-line; CNS active.",connections:["b1","m1","c1","c2"],references:[{title:"Soria et al. FLAURA. NEJM 2018.",synopsis:"Osimertinib preferred first-line.",url:"https://doi.org/10.1056/NEJMoa1713137"}]},
+  {id:"i2",category:"intervention",name:"HER2-Targeted Therapy",short:"Trastuzumab, pertuzumab, T-DXd.",detail:"mAbs + ADCs. T-DXd in HER2-low.",connections:["b2","m1","c5"],references:[{title:"Modi et al. DESTINY-Breast04. NEJM 2022.",synopsis:"T-DXd in HER2-low.",url:"https://doi.org/10.1056/NEJMoa2203690"}]},
+  {id:"i3",category:"intervention",name:"CDK4/6 Inhibitors",short:"Palbociclib, ribociclib, abemaciclib.",detail:"Block CDK4/6 + endocrine therapy.",connections:["b3","b4","m2","m9"],references:[{title:"Finn et al. PALOMA-2. NEJM 2016.",synopsis:"Doubled PFS in HR+/HER2- breast.",url:"https://doi.org/10.1056/NEJMoa1607303"}]},
+  {id:"i4",category:"intervention",name:"BCL-2 Inhibitors (Venetoclax)",short:"BH3 mimetic for CLL and AML.",detail:"Time-limited MRD-negative remissions.",connections:["b5","m3","c15","c16"],references:[{title:"DiNardo et al. VIALE-A. NEJM 2020.",synopsis:"Venetoclax + aza standard in AML.",url:"https://doi.org/10.1056/NEJMoa2012971"}]},
+  {id:"i5",category:"intervention",name:"TRAIL Receptor Agonists",short:"Death receptor targeting.",detail:"Next-gen engineered variants in development.",connections:["m3"],references:[{title:"von Karstedt et al. NRC 2017.",synopsis:"TRAIL biology and strategies.",url:"https://doi.org/10.1038/nrc.2017.28"}]},
+  {id:"i6",category:"intervention",name:"Telomerase Inhibitors",short:"Imetelstat — FDA-approved MDS.",detail:"Targets telomerase RNA template.",connections:["b6","m4"],references:[{title:"Platzbecker et al. IMerge. Lancet 2024.",synopsis:"FDA approval for MDS.",url:"https://doi.org/10.1016/S0140-6736(23)01724-5"}]},
+  {id:"i7",category:"intervention",name:"Anti-Angiogenics",short:"Bevacizumab, sunitinib, lenvatinib, cabozantinib.",detail:"VEGF/VEGFR targeting, increasingly combined with IO.",connections:["b7","m5","c10","c11","c13","c14"],references:[{title:"Motzer et al. CLEAR. NEJM 2021.",synopsis:"Lenvatinib + pembro in RCC.",url:"https://doi.org/10.1056/NEJMoa2035716"}]},
+  {id:"i8",category:"intervention",name:"ctDNA / Liquid Biopsy",short:"MRD detection, therapy guidance.",detail:"DYNAMIC trial halved adjuvant chemo.",connections:["b8","m6"],references:[{title:"Tie et al. DYNAMIC. NEJM 2022.",synopsis:"ctDNA-guided adjuvant therapy.",url:"https://doi.org/10.1056/NEJMoa2200075"}]},
+  {id:"i9",category:"intervention",name:"Metabolic Interventions",short:"IDH inhibitors, metformin.",detail:"IDH1/2 for AML/cholangiocarcinoma.",connections:["b10","m7"],references:[{title:"Abou-Alfa et al. ClarIDHy. Lancet Oncol 2020.",synopsis:"IDH1 inhibitor in cholangiocarcinoma.",url:"https://doi.org/10.1016/S1470-2045(20)30157-1"}]},
+  {id:"i10",category:"intervention",name:"Checkpoint Inhibitors",short:"Anti-PD-1/PD-L1/CTLA-4 (pembrolizumab, nivolumab, ipilimumab).",detail:"20+ tumor types. LAG-3/TIGIT/TIM-3 emerging.",connections:["b11","b12","m8","c1","c2","c3","c4","c6","c7","c8","c9","c10","c11","c13","c17"],references:[{title:"Larkin et al. CheckMate 067. NEJM 2019.",synopsis:"52% 5-year OS with nivo+ipi in melanoma.",url:"https://doi.org/10.1056/NEJMoa1910836"}]},
+  {id:"i11",category:"intervention",name:"CAR-T Cell Therapy",short:"CD19-CAR-T, BCMA-CAR-T.",detail:"Transformative in lymphoma/ALL/myeloma.",connections:["m8"],references:[{title:"Maude et al. ELIANA. NEJM 2018.",synopsis:"81% remission in pediatric B-ALL.",url:"https://doi.org/10.1056/NEJMoa1709866"}]},
+  {id:"i12",category:"intervention",name:"PARP Inhibitors",short:"Olaparib, niraparib, rucaparib.",detail:"Synthetic lethality in BRCA/HRD tumors.",connections:["b13","m9","c12"],references:[{title:"de Bono et al. PROfound. NEJM 2020.",synopsis:"Olaparib in HRR-altered prostate.",url:"https://doi.org/10.1056/NEJMoa1911440"}]},
+  {id:"i13",category:"intervention",name:"Anti-Inflammatory / TME",short:"COX-2, anti-IL-6, JAK inhibitors.",detail:"Aspirin reduces CRC risk ~20%.",connections:["b14","m10"],references:[{title:"Rothwell et al. Aspirin. Lancet 2011.",synopsis:"Aspirin reduced cancer mortality.",url:"https://doi.org/10.1016/S0140-6736(10)62110-1"}]},
+  {id:"i14",category:"intervention",name:"KIT/PDGFRA TKIs (Sarcoma)",short:"Imatinib, sunitinib, regorafenib, ripretinib, avapritinib, pazopanib.",detail:"Imatinib revolutionized GIST treatment (median OS >5 years in advanced disease). Sunitinib (2nd-line), regorafenib (3rd-line), ripretinib (4th-line) for progressive GIST. Avapritinib is highly selective for PDGFRA D842V. Pazopanib (VEGFR/PDGFR/KIT inhibitor) is the only TKI approved for multiple subtypes of advanced soft tissue sarcoma (non-GIST). Imatinib also effective in DFSP with PDGFB rearrangement.",connections:["b15","m1","m5"],references:[{title:"Demetri GD et al. Efficacy and safety of imatinib mesylate in advanced gastrointestinal stromal tumors. NEJM 2002;347(7):472-480.",synopsis:"Landmark: imatinib transformed GIST from untreatable to controllable disease.",url:"https://doi.org/10.1056/NEJMoa020461"},{title:"van der Graaf WT et al. Pazopanib for metastatic soft-tissue sarcoma (PALETTE): a randomised, double-blind, placebo-controlled phase 3 trial. Lancet 2012;379(9829):1879-1886.",synopsis:"PALETTE: pazopanib improved PFS in pre-treated advanced STS; led to FDA approval.",url:"https://doi.org/10.1016/S0140-6736(12)60651-5"},{title:"Blay JY et al. Ripretinib in patients with advanced gastrointestinal stromal tumours (INVICTUS): a double-blind, randomised, placebo-controlled, phase 3 trial. Lancet Oncol 2020;21(7):923-934.",synopsis:"Ripretinib: broad-spectrum KIT/PDGFRA inhibitor effective in 4th-line GIST.",url:"https://doi.org/10.1016/S1470-2045(20)30168-6"}]},
+
+  // === COMBINATION THERAPIES ===
+  {id:"c1",category:"combination",name:"Pembrolizumab + Carboplatin + Pemetrexed",short:"Anti-PD-1 + platinum + antifolate — KEYNOTE-189 first-line non-squamous NSCLC.",detail:"KEYNOTE-189: pembrolizumab added to carboplatin/pemetrexed improved median OS (22.0 vs 10.7 mo) and PFS (9.0 vs 4.9 mo) regardless of PD-L1 status. Now standard first-line for non-squamous NSCLC without driver mutations. Pemetrexed maintenance continues with pembrolizumab.",drugs:["Pembrolizumab","Carboplatin","Pemetrexed"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Platinum alkylating agent","Antifolate antimetabolite"],connections:["i10","i1","b11","m8"],references:[{title:"Gandhi L et al. Pembrolizumab plus Chemotherapy in Metastatic Non–Small-Cell Lung Cancer. NEJM 2018;378(22):2078-2092.",synopsis:"KEYNOTE-189: pembro + carbo/pemetrexed doubled 1-year OS in non-squamous NSCLC regardless of PD-L1.",url:"https://doi.org/10.1056/NEJMoa1801005"}]},
+  {id:"c2",category:"combination",name:"Osimertinib + Cisplatin + Pemetrexed",short:"3rd-gen EGFR TKI + platinum/antifolate — FLAURA2 in EGFR-mutant NSCLC.",detail:"FLAURA2: osimertinib + cisplatin (or carboplatin) + pemetrexed improved PFS (25.5 vs 16.7 mo) over osimertinib alone in first-line EGFR-mutant NSCLC. Benefit most pronounced in patients with complex mutations, TP53 co-mutations, or CNS metastases.",drugs:["Osimertinib","Cisplatin","Pemetrexed"],drugTypes:["3rd-gen EGFR TKI","Platinum alkylating agent","Antifolate antimetabolite"],connections:["i1","i10","b1","m1"],references:[{title:"Planchard D et al. Osimertinib with or without Chemotherapy in EGFR-Mutated Advanced NSCLC. NEJM 2023;389(21):1935-1948.",synopsis:"FLAURA2: adding cisplatin/pemetrexed to osimertinib improved PFS in EGFR-mutant NSCLC.",url:"https://doi.org/10.1056/NEJMoa2306434"}]},
+  {id:"c3",category:"combination",name:"Atezolizumab + Carboplatin + Etoposide",short:"Anti-PD-L1 + platinum + topoisomerase II inhibitor — IMpower133 for ES-SCLC.",detail:"IMpower133: atezolizumab added to carboplatin + etoposide improved OS (12.3 vs 10.3 mo) in extensive-stage SCLC. First checkpoint inhibitor approval in SCLC. Etoposide inhibits topoisomerase II, creating DNA breaks in rapidly dividing cells.",drugs:["Atezolizumab","Carboplatin","Etoposide"],drugTypes:["Anti-PD-L1 (checkpoint inhibitor)","Platinum alkylating agent","Topoisomerase II inhibitor"],connections:["i10","b12","m8","m3"],references:[{title:"Horn L et al. First-Line Atezolizumab plus Chemotherapy in Extensive-Stage Small-Cell Lung Cancer. NEJM 2018;379(23):2220-2229.",synopsis:"IMpower133: first IO to improve survival in ES-SCLC. Atezo + carbo/etoposide became new standard.",url:"https://doi.org/10.1056/NEJMoa1809064"}]},
+  {id:"c4",category:"combination",name:"Pembrolizumab + Nab-Paclitaxel",short:"Anti-PD-1 + albumin-bound taxane — KEYNOTE-355 for PD-L1+ metastatic TNBC.",detail:"KEYNOTE-355: pembrolizumab + nab-paclitaxel improved PFS and OS in PD-L1 CPS≥10 metastatic TNBC. Nab-paclitaxel is albumin-bound paclitaxel enabling solvent-free delivery. KEYNOTE-522 neoadjuvant: pembro + paclitaxel/carboplatin improved pCR from 51.2% to 64.8%.",drugs:["Pembrolizumab","Nab-paclitaxel"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Albumin-bound taxane (microtubule inhibitor)"],connections:["i10","b12","b11","m8"],references:[{title:"Cortes J et al. Pembrolizumab plus Chemotherapy versus Placebo plus Chemotherapy for Previously Untreated Locally Recurrent Inoperable or Metastatic Triple-Negative Breast Cancer (KEYNOTE-355). Lancet 2020;396:1817-1828.",synopsis:"Pembro + nab-paclitaxel in PD-L1 CPS≥10 TNBC: significant PFS/OS improvement.",url:"https://doi.org/10.1016/S0140-6736(20)32531-9"},{title:"Schmid P et al. Event-free Survival with Pembrolizumab in Early Triple-Negative Breast Cancer. NEJM 2022;386(6):556-567.",synopsis:"KEYNOTE-522: pembro + paclitaxel/carboplatin neoadjuvant → adjuvant pembro improved EFS in early TNBC.",url:"https://doi.org/10.1056/NEJMoa2112651"}]},
+  {id:"c5",category:"combination",name:"Trastuzumab + Pertuzumab + Docetaxel",short:"Dual HER2 mAbs + taxane — CLEOPATRA regimen for HER2+ metastatic breast cancer.",detail:"CLEOPATRA: trastuzumab + pertuzumab + docetaxel improved median OS to 57.1 months in first-line HER2+ mBC. Trastuzumab binds HER2 subdomain IV; pertuzumab blocks subdomain II dimerization. Docetaxel is a semisynthetic taxane stabilizing microtubules.",drugs:["Trastuzumab","Pertuzumab","Docetaxel"],drugTypes:["Anti-HER2 monoclonal antibody","Anti-HER2 dimerization inhibitor","Taxane (microtubule stabilizer)"],connections:["i2","b2","m1"],references:[{title:"Swain SM et al. Pertuzumab, Trastuzumab, and Docetaxel for HER2-Positive Metastatic Breast Cancer (CLEOPATRA): End-of-Study Results. Lancet Oncol 2020;21(4):519-530.",synopsis:"CLEOPATRA final analysis: 57-month median OS with dual HER2 blockade + docetaxel.",url:"https://doi.org/10.1016/S1470-2045(19)30863-0"}]},
+  {id:"c6",category:"combination",name:"5-FU + Leucovorin + Oxaliplatin + Bevacizumab",short:"FOLFOX + anti-VEGF — backbone of first-line metastatic CRC treatment.",detail:"Bevacizumab added to FOLFOX (5-fluorouracil, leucovorin, oxaliplatin) improves OS in first-line mCRC. 5-FU is a fluoropyrimidine antimetabolite; leucovorin potentiates 5-FU; oxaliplatin is a 3rd-gen platinum forming DNA crosslinks. Standard for nearly 20 years.",drugs:["5-Fluorouracil (5-FU)","Leucovorin","Oxaliplatin","Bevacizumab"],drugTypes:["Fluoropyrimidine antimetabolite","Folate analog (5-FU potentiator)","3rd-gen platinum (DNA crosslinker)","Anti-VEGF monoclonal antibody"],connections:["i7","i10","b7","m5"],references:[{title:"Hurwitz H et al. Bevacizumab plus Irinotecan, Fluorouracil, and Leucovorin for Metastatic Colorectal Cancer. NEJM 2004;350(23):2335-2342.",synopsis:"Landmark trial: adding bevacizumab to chemotherapy improved survival in mCRC.",url:"https://doi.org/10.1056/NEJMoa032691"},{title:"Saltz LB et al. Bevacizumab in Combination With Oxaliplatin-Based Chemotherapy As First-Line Therapy in Metastatic CRC. JCO 2008;26(12):2013-2019.",synopsis:"NO16966: bevacizumab + FOLFOX/XELOX improved PFS in first-line mCRC.",url:"https://doi.org/10.1200/JCO.2007.14.9930"}]},
+  {id:"c7",category:"combination",name:"Nivolumab + Ipilimumab (MSI-H CRC)",short:"Anti-PD-1 + anti-CTLA-4 — dual checkpoint blockade for dMMR/MSI-H colorectal cancer.",detail:"CheckMate 142: nivolumab + ipilimumab achieved 65% ORR in MSI-H/dMMR mCRC with durable responses lasting >36 months. Nivolumab blocks PD-1; ipilimumab blocks CTLA-4 on T cells. Now FDA-approved and moving into first-line.",drugs:["Nivolumab","Ipilimumab"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Anti-CTLA-4 (checkpoint inhibitor)"],connections:["i10","b11","b12","m8"],references:[{title:"Overman MJ et al. Nivolumab in Patients with Metastatic DNA Mismatch Repair-Deficient or Microsatellite Instability-High Colorectal Cancer (CheckMate 142). JCO 2018;36(8):773-779.",synopsis:"CheckMate 142: nivo + ipi in MSI-H CRC: 65% ORR with durable responses.",url:"https://doi.org/10.1200/JCO.2017.76.9901"}]},
+  {id:"c8",category:"combination",name:"Nivolumab + Ipilimumab (Melanoma)",short:"Anti-PD-1 + anti-CTLA-4 — 52% 5-year OS in advanced melanoma.",detail:"CheckMate 067: nivolumab (3 mg/kg) + ipilimumab (1 mg/kg) achieved 52% 5-year OS vs 44% nivo alone vs 26% ipi alone in advanced melanoma. Grade 3-4 toxicity 59%. Paradigm-defining for immuno-oncology.",drugs:["Nivolumab","Ipilimumab"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Anti-CTLA-4 (checkpoint inhibitor)"],connections:["i10","b11","b12","m8"],references:[{title:"Larkin J et al. Five-Year Survival with Combined Nivolumab and Ipilimumab in Advanced Melanoma. NEJM 2019;381(16):1535-1546.",synopsis:"CheckMate 067: 52% 5-year OS with nivo + ipi, establishing dual IO standard in melanoma.",url:"https://doi.org/10.1056/NEJMoa1910836"}]},
+  {id:"c9",category:"combination",name:"Dabrafenib + Trametinib",short:"BRAF V600 inhibitor + MEK1/2 inhibitor — COMBI-d/v for BRAF-mutant melanoma.",detail:"COMBI-d/v: dabrafenib (BRAF V600E/K inhibitor) + trametinib (MEK1/2 inhibitor) achieved ~70% ORR, median PFS ~11-14 months. Dual MAPK pathway inhibition delays resistance vs BRAF monotherapy. Also approved in NSCLC and anaplastic thyroid cancer.",drugs:["Dabrafenib","Trametinib"],drugTypes:["BRAF V600E/K kinase inhibitor","MEK1/2 kinase inhibitor"],connections:["m1","m8","b12"],references:[{title:"Robert C et al. Improved Overall Survival in Melanoma with Combined Dabrafenib and Trametinib. NEJM 2015;372(1):30-39.",synopsis:"COMBI-v: BRAF + MEK inhibition improved OS vs BRAF alone in BRAF V600-mutant melanoma.",url:"https://doi.org/10.1056/NEJMoa1412690"}]},
+  {id:"c10",category:"combination",name:"Nivolumab + Cabozantinib",short:"Anti-PD-1 + multi-target TKI (VEGFR/MET/AXL) — CheckMate 9ER first-line RCC.",detail:"CheckMate 9ER: nivolumab + cabozantinib improved PFS (16.6 vs 8.3 mo), OS, and ORR (55.7% vs 27.1%) vs sunitinib. Cabozantinib inhibits VEGFR2, MET, AXL, RET, KIT, and FLT3 — targeting both angiogenesis and immune-suppressive pathways.",drugs:["Nivolumab","Cabozantinib"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Multi-target TKI (VEGFR/MET/AXL/RET)"],connections:["i10","i7","b7","b11","m8","m5"],references:[{title:"Choueiri TK et al. Nivolumab plus Cabozantinib versus Sunitinib for Advanced Renal-Cell Carcinoma. NEJM 2021;384(9):829-841.",synopsis:"CheckMate 9ER: nivo + cabo doubled PFS and nearly doubled ORR vs sunitinib in first-line aRCC.",url:"https://doi.org/10.1056/NEJMoa2026982"}]},
+  {id:"c11",category:"combination",name:"Pembrolizumab + Lenvatinib",short:"Anti-PD-1 + multi-kinase inhibitor (VEGFR/FGFR/RET) — CLEAR trial in RCC.",detail:"CLEAR: pembrolizumab + lenvatinib improved PFS (23.9 vs 9.2 mo) and OS vs sunitinib in first-line aRCC. Lenvatinib inhibits VEGFR1-3, FGFR1-4, PDGFRα, RET, and KIT. Also approved with pembrolizumab for advanced endometrial cancer (KEYNOTE-775).",drugs:["Pembrolizumab","Lenvatinib"],drugTypes:["Anti-PD-1 (checkpoint inhibitor)","Multi-kinase inhibitor (VEGFR/FGFR/RET/KIT)"],connections:["i10","i7","b7","b11","m8","m5"],references:[{title:"Motzer RJ et al. Lenvatinib plus Pembrolizumab or Everolimus for Advanced Renal-Cell Carcinoma. NEJM 2021;384(14):1289-1300.",synopsis:"CLEAR: pembro + lenvatinib: superior PFS (23.9 mo) and OS vs sunitinib in aRCC.",url:"https://doi.org/10.1056/NEJMoa2035716"},{title:"Makker V et al. Lenvatinib plus Pembrolizumab for Advanced Endometrial Cancer. NEJM 2022;386(5):437-448.",synopsis:"KEYNOTE-775: pembro + lenvatinib improved OS/PFS in advanced endometrial cancer.",url:"https://doi.org/10.1056/NEJMoa2108330"}]},
+  {id:"c12",category:"combination",name:"Olaparib + Bevacizumab",short:"PARP1/2 inhibitor + anti-VEGF — PAOLA-1 maintenance in HRD+ ovarian cancer.",detail:"PAOLA-1: olaparib + bevacizumab maintenance after first-line carboplatin/paclitaxel improved PFS in HRD-positive advanced ovarian cancer (37.2 vs 17.7 mo). Olaparib traps PARP1/2 on DNA in HR-deficient cells; bevacizumab normalizes vasculature and may enhance DDR inhibition via tumor hypoxia.",drugs:["Olaparib","Bevacizumab"],drugTypes:["PARP1/2 inhibitor (DDR targeting)","Anti-VEGF monoclonal antibody"],connections:["i12","i7","b13","b7","m9","m5"],references:[{title:"Ray-Coquard I et al. Olaparib plus Bevacizumab as First-Line Maintenance in Ovarian Cancer. NEJM 2019;381(25):2416-2428.",synopsis:"PAOLA-1: olaparib + bevacizumab doubled PFS in HRD+ ovarian cancer maintenance.",url:"https://doi.org/10.1056/NEJMoa1911361"}]},
+  {id:"c13",category:"combination",name:"Atezolizumab + Bevacizumab (HCC)",short:"Anti-PD-L1 + anti-VEGF — IMbrave150 first-line unresectable hepatocellular carcinoma.",detail:"IMbrave150: atezolizumab + bevacizumab improved OS (19.2 vs 13.4 mo) and PFS vs sorafenib in unresectable HCC. First regimen to beat sorafenib in 12 years. VEGF inhibition may reprogram the immunosuppressive liver TME, synergizing with PD-L1 blockade.",drugs:["Atezolizumab","Bevacizumab"],drugTypes:["Anti-PD-L1 (checkpoint inhibitor)","Anti-VEGF monoclonal antibody"],connections:["i10","i7","b7","b11","m8","m5"],references:[{title:"Finn RS et al. Atezolizumab plus Bevacizumab in Unresectable Hepatocellular Carcinoma. NEJM 2020;382(20):1894-1905.",synopsis:"IMbrave150: atezo + bev became new standard first-line HCC, first to surpass sorafenib.",url:"https://doi.org/10.1056/NEJMoa1915745"}]},
+  {id:"c14",category:"combination",name:"Durvalumab + Tremelimumab",short:"Anti-PD-L1 + anti-CTLA-4 — HIMALAYA STRIDE regimen for unresectable HCC.",detail:"HIMALAYA: single priming dose of tremelimumab (300 mg) + durvalumab (STRIDE regimen) improved OS vs sorafenib (16.4 vs 13.8 mo) in first-line HCC. Provides IO option for patients with variceal bleeding risk who cannot receive bevacizumab.",drugs:["Durvalumab","Tremelimumab"],drugTypes:["Anti-PD-L1 (checkpoint inhibitor)","Anti-CTLA-4 (checkpoint inhibitor)"],connections:["i10","b11","m8"],references:[{title:"Abou-Alfa GK et al. Tremelimumab plus Durvalumab in Unresectable Hepatocellular Carcinoma. NEJM Evid 2022;1(8).",synopsis:"HIMALAYA: STRIDE regimen (single treme + durva) new first-line IO option in HCC.",url:"https://doi.org/10.1056/EVIDoa2100070"}]},
+  {id:"c15",category:"combination",name:"Venetoclax + Obinutuzumab",short:"BCL-2 inhibitor + anti-CD20 mAb — CLL14 time-limited first-line CLL.",detail:"CLL14: venetoclax + obinutuzumab for 12 months achieved deep MRD-negative remissions in first-line CLL. Venetoclax is a selective BCL-2 BH3-mimetic; obinutuzumab is a glycoengineered type II anti-CD20 antibody with enhanced ADCC. Time-limited treatment is a paradigm shift.",drugs:["Venetoclax","Obinutuzumab"],drugTypes:["Selective BCL-2 inhibitor (BH3-mimetic)","Glycoengineered anti-CD20 monoclonal antibody"],connections:["i4","b5","m3"],references:[{title:"Fischer K et al. Venetoclax and Obinutuzumab in Patients with CLL and Coexisting Conditions. NEJM 2019;380(23):2225-2236.",synopsis:"CLL14: 12-month ven + obinutuzumab achieved deep MRD-negative remissions; time-limited paradigm.",url:"https://doi.org/10.1056/NEJMoa1815281"}]},
+  {id:"c16",category:"combination",name:"Venetoclax + Azacitidine",short:"BCL-2 inhibitor + hypomethylating agent — VIALE-A standard for older/unfit AML.",detail:"VIALE-A: venetoclax + azacitidine improved OS (14.7 vs 9.6 mo) and CR+CRi rate (66.4% vs 28.3%) in older/unfit AML. Azacitidine is a cytidine analog incorporating into DNA/RNA, inhibiting DNA methyltransferase. BCL-2 dependence is enhanced by HMA-induced differentiation.",drugs:["Venetoclax","Azacitidine"],drugTypes:["Selective BCL-2 inhibitor (BH3-mimetic)","Hypomethylating agent (DNA methyltransferase inhibitor)"],connections:["i4","b5","m3","m7"],references:[{title:"DiNardo CD et al. Azacitidine and Venetoclax in Previously Untreated Acute Myeloid Leukemia. NEJM 2020;383(7):617-629.",synopsis:"VIALE-A: ven + aza transformed outcomes for older/unfit AML; new standard of care.",url:"https://doi.org/10.1056/NEJMoa2012971"}]},
+  {id:"c17",category:"combination",name:"Enfortumab Vedotin + Pembrolizumab",short:"Nectin-4 ADC + anti-PD-1 — EV-302 first-line advanced urothelial carcinoma.",detail:"EV-302/KEYNOTE-A39: enfortumab vedotin + pembrolizumab nearly doubled OS (31.5 vs 16.1 mo) vs gemcitabine/cisplatin or carboplatin in first-line advanced urothelial cancer. Enfortumab vedotin is an anti-Nectin-4 antibody-drug conjugate delivering monomethyl auristatin E (MMAE), a microtubule-disrupting agent.",drugs:["Enfortumab vedotin","Pembrolizumab"],drugTypes:["Anti-Nectin-4 ADC (MMAE payload)","Anti-PD-1 (checkpoint inhibitor)"],connections:["i10","b11","b12","m8"],references:[{title:"Powles T et al. Enfortumab Vedotin and Pembrolizumab in Untreated Advanced Urothelial Cancer. NEJM 2024;390(10):875-888.",synopsis:"EV-302: EV + pembro doubled OS vs platinum chemo in first-line urothelial cancer.",url:"https://doi.org/10.1056/NEJMoa2312117"}]},
+  {id:"c18",category:"combination",name:"Imatinib + Surgery (Neoadjuvant/Adjuvant GIST)",short:"KIT TKI perioperative — SSGXVIII/AIO standard for high-risk GIST.",detail:"Neoadjuvant imatinib (6-12 months) can downstage borderline-resectable GIST, enabling R0 resection. Adjuvant imatinib for 3 years after surgery (SSGXVIII/AIO) improved 5-year OS from 65% to 92% in high-risk GIST. Sequential TKIs (sunitinib 2nd-line, regorafenib 3rd-line, ripretinib 4th-line) extend disease control in progressive GIST.",drugs:["Imatinib","Sunitinib","Regorafenib"],drugTypes:["1st-line KIT/PDGFRA TKI","2nd-line multi-target TKI","3rd-line multi-kinase inhibitor"],connections:["i14","b15","m1","m3"],references:[{title:"Joensuu H et al. One vs Three Years of Adjuvant Imatinib for Operable Gastrointestinal Stromal Tumor. JAMA 2012;307(12):1265-1272.",synopsis:"SSGXVIII/AIO: 3-year adjuvant imatinib improved RFS and OS in high-risk GIST.",url:"https://doi.org/10.1001/jama.2012.347"},{title:"Blay JY et al. Ripretinib in patients with advanced GIST (INVICTUS). Lancet Oncol 2020;21(7):923-934.",synopsis:"Ripretinib: broad-spectrum KIT/PDGFRA switch-control inhibitor effective in 4th-line GIST.",url:"https://doi.org/10.1016/S1470-2045(20)30168-6"}]},
+  {id:"c19",category:"combination",name:"Pazopanib + Gemcitabine (STS)",short:"Multi-target TKI + nucleoside analog — investigated in advanced leiomyosarcoma and other STS.",detail:"Pazopanib (anti-VEGFR/PDGFR/KIT) combined with gemcitabine explored in leiomyosarcoma and other STS subtypes. Gemcitabine is a deoxycytidine analog causing masked chain termination. Pazopanib monotherapy approved for non-adipocytic STS (PALETTE: PFS 4.6 vs 1.6 mo). Doxorubicin remains backbone chemotherapy for non-GIST STS; gemcitabine/docetaxel active in leiomyosarcoma.",drugs:["Pazopanib","Gemcitabine"],drugTypes:["Multi-target TKI (VEGFR/PDGFR/KIT)","Nucleoside analog (antimetabolite)"],connections:["i14","i7","b7","b15","m5","m1"],references:[{title:"van der Graaf WT et al. Pazopanib for metastatic soft-tissue sarcoma (PALETTE). Lancet 2012;379(9829):1879-1886.",synopsis:"PALETTE: pazopanib tripled PFS in pre-treated STS; first TKI approved for multiple STS subtypes.",url:"https://doi.org/10.1016/S0140-6736(12)60651-5"}]},
+];
+
+const dataMap={}; DATA.forEach(d=>dataMap[d.id]=d);
+
+// === SIDE EFFECTS DATABASE (keyed by node ID) ===
+const SIDE_EFFECTS = {
+  "c10": { // Nivolumab + Cabozantinib
+    trial:"CheckMate 9ER (N=320)",trialRef:"Choueiri TK et al. NEJM 2021;384:829-841",
+    mgmtRef:{title:"McGregor B et al. Management of AEs with Cabo+Nivo in RCC. Cancer Treat Rev 2022;103:102333",url:"https://doi.org/10.1016/j.ctrv.2021.102333"},
+    organs:[
+      {system:"Gastrointestinal",icon:"🫁",effects:[
+        {name:"Diarrhea",freq:"Very Common (64%)",freqClass:"vcommon",gradeInfo:[
+          {grade:1,ctcae:"<4 stools/day over baseline",clinician:"Loperamide 4mg initially then 2mg after each loose stool (max 16mg/day). Oral hydration. Dietary modification (BRAT diet). Continue cabozantinib and nivolumab.",patient:"You may have a few extra loose stools per day. Drink plenty of clear fluids. Try bananas, rice, applesauce, toast (BRAT diet). Take anti-diarrheal medicine as directed."},
+          {grade:2,ctcae:"4–6 stools/day over baseline; limiting daily activities",clinician:"Hold cabozantinib. Loperamide + oral hydration. If persists >5 days or worsens: stool studies (C. diff, ova & parasites), CRP, fecal calprotectin. Consider colonoscopy. If immune-related → prednisone 0.5–1mg/kg/day; hold nivolumab.",patient:"More frequent loose stools are affecting your day. Your treatment may be paused. Contact your care team today. Keep drinking fluids — dehydration is the main risk."},
+          {grade:3,ctcae:"≥7 stools/day; hospitalization indicated",clinician:"Hold both agents. IV fluids. Urgent stool workup. Methylprednisolone 1–2mg/kg/day IV if immune-mediated. GI consult for colonoscopy. If steroid-refractory 48–72hrs → infliximab 5mg/kg. Resume cabozantinib at reduced dose after ≤Gr1.",patient:"This is severe diarrhea requiring hospital care. Go to the ER or call your oncology team immediately. You may need IV fluids and special medicines."},
+          {grade:4,ctcae:"Life-threatening; urgent intervention",clinician:"Discontinue both agents. ICU monitoring. IV methylprednisolone 2mg/kg/day. Infliximab if steroid-refractory; vedolizumab as alternative. Permanently discontinue nivolumab.",patient:"This is a medical emergency. Call 911 or go to the nearest emergency room immediately."}
+        ]},
+        {name:"Nausea",freq:"Common (27%)",freqClass:"common",gradeInfo:[
+          {grade:1,ctcae:"Loss of appetite without altered eating",clinician:"Ondansetron 4–8mg PO PRN. Small frequent meals. Ginger supplements. Continue both agents.",patient:"You may feel mildly queasy. Eat small meals throughout the day. Ginger tea or candy can help. Take anti-nausea medicine as prescribed."},
+          {grade:2,ctcae:"Decreased oral intake without significant weight loss",clinician:"Ondansetron 8mg PO/IV Q8H scheduled. Add prochlorperazine or olanzapine 2.5–5mg. Assess hydration. Consider cabozantinib hold if persistent.",patient:"You are having trouble eating enough. Contact your care team for stronger anti-nausea medicine. Try to keep sipping fluids."},
+          {grade:3,ctcae:"Inadequate oral intake; hospitalization indicated",clinician:"Hold cabozantinib. IV antiemetics + IV fluids + electrolyte replacement. Nutritional assessment. Evaluate for other causes (obstruction, CNS).",patient:"You cannot keep food or fluids down. Call your oncology team or go to hospital now. You need IV fluids."}
+        ]},
+        {name:"Stomatitis / Oral Mucositis",freq:"Common (37%)",freqClass:"common",gradeInfo:[
+          {grade:1,ctcae:"Minimal symptoms; normal diet",clinician:"Gentle oral hygiene (soft toothbrush, NaHCO3 rinses). Avoid spicy/acidic foods. Magic mouthwash PRN. Continue both agents.",patient:"Your mouth may feel sore or have small sores. Use a soft toothbrush. Rinse with baking soda water. Avoid spicy and acidic foods."},
+          {grade:2,ctcae:"Moderate pain; modified diet",clinician:"Viscous lidocaine 2% or magic mouthwash before meals. Consider cabozantinib hold. Rule out oral candidiasis/HSV. Nutritional assessment.",patient:"Mouth sores make eating difficult. Your dose may be adjusted. Use prescribed mouth rinses before meals to numb soreness."},
+          {grade:3,ctcae:"Severe pain; cannot eat or hydrate orally",clinician:"Hold cabozantinib. Systemic analgesia. IV hydration. Dose reduction on resumption. Oral medicine consult.",patient:"Mouth sores are severe. Contact your care team immediately for pain relief and possible IV fluids."}
+        ]},
+        {name:"Decreased Appetite",freq:"Common (28%)",freqClass:"common",gradeInfo:[
+          {grade:1,ctcae:"Appetite loss without altered eating",clinician:"Nutritional counseling. Small frequent meals. Monitor weight. Continue both agents.",patient:"You may not feel as hungry. Try smaller meals more often. Nutritious shakes or smoothies help maintain weight."},
+          {grade:2,ctcae:"Altered intake without significant weight loss",clinician:"Nutritional supplements. Appetite stimulants (megestrol, dronabinol). Weigh every 2 weeks. Check thyroid/adrenals as contributing factors.",patient:"Your appetite is noticeably reduced. Speak with your team about supplements or appetite-boosting medicines."}
+        ]}
+      ]},
+      {system:"Dermatologic",icon:"🩹",hasSubmenu:true,effects:[
+        {name:"Palmar-Plantar Erythrodysesthesia (Hand-Foot)",freq:"Very Common (40%)",freqClass:"vcommon",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"Erythema/edema/hyperkeratosis without pain",clinician:"Prophylactic urea 20% cream to hands/feet BID. Avoid friction, hot water. Padded shoes. Continue cabozantinib.",patient:"You may notice redness or tingling on palms/soles. Use thick moisturizer on hands and feet twice daily. Wear comfortable padded shoes."},
+          {grade:2,ctcae:"Painful skin changes; limiting daily activities",clinician:"Hold cabozantinib until ≤Gr1. Clobetasol 0.05% ointment BID. Urea 40% for hyperkeratosis. Topical lidocaine for pain. Resume at reduced dose (40→20mg).",patient:"Your hands or feet are painful and affecting daily activities. Medicine will be paused and adjusted. Use prescribed creams. Wear soft cotton gloves/socks at night."},
+          {grade:3,ctcae:"Severe changes with pain; limiting self-care",clinician:"Hold cabozantinib. Dermatology consult. Potent topical steroids. Wound care if blistering. Resume at reduced dose only after ≤Gr1.",patient:"This is severe — hands/feet may be blistering. Contact your care team right away. Do not resume medicine until cleared by your doctor."}
+        ]},
+        {name:"Rash (Maculopapular / Immune-mediated)",freq:"Common (36%)",freqClass:"common",source:"either/both",gradeInfo:[
+          {grade:1,ctcae:"Macules/papules <10% BSA",clinician:"Topical hydrocortisone 1–2.5% BID. Cetirizine 10mg daily. Moisturizers. Continue both agents. Monitor for progression.",patient:"You may develop a mild rash on a small area. Use prescribed steroid cream and moisturizer. Over-the-counter allergy medicine can help itching."},
+          {grade:2,ctcae:"10–30% BSA; limiting daily activities",clinician:"Triamcinolone 0.1% or clobetasol 0.05%. Antihistamines. Consider cabo hold if TKI-related. If immune-mediated → hold nivo, prednisone 0.5–1mg/kg/day. Dermatology consult.",patient:"Rash is spreading and may be itchy. Contact your care team — they may adjust medicines or prescribe stronger creams or steroid pills."},
+          {grade:3,ctcae:">30% BSA; limiting self-care",clinician:"Hold both agents. Prednisone 1–2mg/kg/day. Urgent dermatology. Skin biopsy (TKI vs immune). Rule out SJS/TEN. If steroid-refractory → mycophenolate or infliximab.",patient:"This is a serious rash covering much of your body. Go to hospital or call your oncology team right away."}
+        ]},
+        {name:"Pruritus (Itching)",freq:"Common (15–20%)",freqClass:"common",source:"either/both",gradeInfo:[
+          {grade:1,ctcae:"Mild or localized",clinician:"Emollients (ceramide-based). Cetirizine 10mg or hydroxyzine 25mg. Avoid hot showers. Continue both agents.",patient:"You may feel itchy in some areas. Use fragrance-free moisturizer. An over-the-counter allergy pill can help. Use lukewarm water."},
+          {grade:2,ctcae:"Widespread; limiting daily activities",clinician:"Add gabapentin 100–300mg TID or aprepitant. Topical menthol/pramoxine. If immune pattern → low-dose prednisone. Dermatology consult.",patient:"Itching is widespread and affects concentration or sleep. Tell your care team — effective prescription medicines are available."}
+        ]},
+        {name:"Dry Skin (Xerosis)",freq:"Common (10–15%)",freqClass:"common",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"<10% BSA, no itching",clinician:"Emollients BID (ceramide or urea-based). Gentle cleansers. Humidifier. Continue both agents.",patient:"Your skin may feel dry or tight. Apply thick fragrance-free moisturizer twice daily, especially after bathing."},
+          {grade:2,ctcae:"10–30% BSA; itching present",clinician:"Emollients + triamcinolone 0.1%. Antihistamines. Check thyroid as contributing factor.",patient:"Dry skin affects larger areas and may be itchy. Your team can prescribe medicated creams and check for thyroid issues."}
+        ]},
+        {name:"Alopecia (Hair Thinning/Loss)",freq:"Less Common (5–10%)",freqClass:"uncommon",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"Hair loss <50%, not obvious at distance",clinician:"Reassurance — typically mild diffuse thinning, not complete loss. Monitor thyroid. No dose modification required.",patient:"You may notice hair becoming thinner. Usually mild, not total loss. Use gentle shampoo, avoid heat styling. Hair typically regrows after treatment."},
+          {grade:2,ctcae:"Hair loss ≥50%",clinician:"Check thyroid function. Dermatology referral. Psychological support. No dose modification typically needed.",patient:"Noticeable hair loss can be emotionally difficult. Speak with your team about support options or head coverings."}
+        ]},
+        {name:"Impetigo / Skin Infections",freq:"Uncommon (<5%)",freqClass:"uncommon",source:"immune suppression",gradeInfo:[
+          {grade:1,ctcae:"Localized; topical treatment",clinician:"Mupirocin 2% TID × 5–7 days. Keep area clean/dry. Monitor for spread. Continue both agents.",patient:"You may develop a small crusty or oozing skin sore. Keep it clean and apply prescribed antibiotic ointment. Watch for spreading."},
+          {grade:2,ctcae:"Spreading; oral antibiotic needed",clinician:"Cephalexin 500mg QID × 7–10 days. Culture if MRSA suspected (TMP-SMX or doxycycline). Consider cabo hold if wound healing impaired.",patient:"The skin infection is spreading. You need oral antibiotics. Contact your care team for a prescription."}
+        ]}
+      ]},
+      {system:"Hepatic",icon:"🫀",effects:[
+        {name:"Hepatotoxicity (ALT/AST Elevation)",freq:"Very Common (44%)",freqClass:"vcommon",gradeInfo:[
+          {grade:1,ctcae:"ALT/AST >ULN to 3× ULN",clinician:"Continue both agents with close monitoring. LFTs weekly ×4 then Q2W. Rule out other causes (viral hepatitis, medications, supplements).",patient:"Blood tests show mildly elevated liver enzymes. This is common and monitored closely. Avoid alcohol and tell your team about all supplements."},
+          {grade:2,ctcae:"ALT/AST 3–5× ULN",clinician:"Hold nivolumab AND cabozantinib. LFTs every 2–3 days. Hepatitis workup (viral panel, autoimmune markers, imaging). If immune-mediated → prednisone 0.5–1mg/kg/day. GI/hepatology consult.",patient:"Liver enzymes are moderately elevated. Both medicines will be paused while your team investigates. Blood tests will be checked frequently."},
+          {grade:3,ctcae:"ALT/AST 5–20× ULN",clinician:"Hold both agents. Methylprednisolone 1–2mg/kg/day IV. Urgent hepatology. Monitor INR, bilirubin. If steroid-refractory 48–72hrs → add mycophenolate 500–1000mg BID. Consider permanently discontinuing nivolumab.",patient:"Liver enzymes significantly elevated. This may require hospital monitoring. Your team will use IV steroids to calm inflammation."},
+          {grade:4,ctcae:"ALT/AST >20× ULN",clinician:"Discontinue both agents permanently. ICU monitoring. High-dose IV methylprednisolone. Hepatology emergency. Evaluate for liver failure (INR, ammonia, encephalopathy).",patient:"This is a medical emergency. You need immediate hospital care. Medicines will be permanently stopped."}
+        ]}
+      ]},
+      {system:"Endocrine",icon:"⚡",effects:[
+        {name:"Hypothyroidism",freq:"Very Common (34%)",freqClass:"vcommon",gradeInfo:[
+          {grade:1,ctcae:"Asymptomatic; TSH elevated, normal T4",clinician:"Monitor TSH and free T4 every 4–6 weeks. No intervention yet. Continue both agents.",patient:"A blood test shows early thyroid changes. No treatment needed yet — it will be monitored regularly."},
+          {grade:2,ctcae:"Symptomatic (fatigue, cold intolerance, weight gain)",clinician:"Start levothyroxine 25–50mcg daily (lower in elderly/cardiac). Titrate Q6–8 weeks to normalize TSH. Continue both agents — no dose modification needed.",patient:"You may feel more tired, cold, or notice weight gain. Your thyroid is underactive — common and treatable. A daily thyroid pill usually resolves symptoms within weeks."}
+        ]},
+        {name:"Hyperthyroidism",freq:"Common (9%)",freqClass:"common",gradeInfo:[
+          {grade:1,ctcae:"Asymptomatic; TSH suppressed",clinician:"Monitor TSH/free T4 Q2–4 weeks. Often transient thyroiditis before hypothyroidism. Continue both agents.",patient:"Your thyroid is slightly overactive. This often settles on its own. Blood tests will be checked more frequently."},
+          {grade:2,ctcae:"Symptomatic (tachycardia, anxiety, tremor)",clinician:"Beta-blocker (atenolol 25–50mg or propranolol 10–20mg TID). Endocrinology consult. Do NOT use antithyroid drugs for immune thyroiditis. Hold nivo if severe.",patient:"You may feel jittery, have a fast heartbeat, or lose weight. Tell your team — a beta-blocker can help. This usually transitions to underactive thyroid over weeks."}
+        ]},
+        {name:"Adrenal Insufficiency",freq:"Uncommon (2%)",freqClass:"uncommon",gradeInfo:[
+          {grade:1,ctcae:"Asymptomatic; biochemical only",clinician:"Check AM cortisol, ACTH. If confirmed → hydrocortisone 15–20mg AM + 5–10mg PM. Endocrinology consult. Continue both agents.",patient:"Blood tests suggest adrenal glands may not make enough cortisol. You may start a daily steroid replacement pill."},
+          {grade:2,ctcae:"Fatigue, orthostasis, nausea",clinician:"Physiologic hydrocortisone 20–30mg/day divided. Stress dose education. MedicAlert bracelet. Hold nivo until stable on replacement.",patient:"You may feel very tired, dizzy on standing, or nauseated. You will take daily steroid replacement and carry an emergency card."},
+          {grade:3,ctcae:"Adrenal crisis (hypotension, confusion)",clinician:"IV hydrocortisone 100mg bolus then 50mg Q8H. IV NS bolus. Hold both agents. ICU if hemodynamically unstable. Permanent hormone replacement likely.",patient:"This is a medical emergency. Call 911. You may feel very weak, confused, or faint. You need emergency IV steroids and fluids."}
+        ]}
+      ]},
+      {system:"Cardiovascular",icon:"❤️",effects:[
+        {name:"Hypertension",freq:"Very Common (36%)",freqClass:"vcommon",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"SBP 120–139 or DBP 80–89",clinician:"Lifestyle modifications. Start/optimize antihypertensives (ACE inhibitor or ARB preferred; amlodipine add-on). Home BP monitoring. Continue cabozantinib.",patient:"Blood pressure is slightly elevated. Monitor at home. Your doctor may start blood pressure medicine. Reduce salt and stay active."},
+          {grade:2,ctcae:"SBP 140–159 or DBP 90–99; needs treatment",clinician:"Amlodipine 5–10mg ± ACE/ARB. Titrate aggressively. Goal <140/90. Home BP log. Continue cabo if controlled.",patient:"Blood pressure needs treatment with medicine. Take BP pills daily and check your blood pressure at home."},
+          {grade:3,ctcae:"SBP ≥160 or DBP ≥100; multiple drugs needed",clinician:"Hold cabozantinib. Combine amlodipine + ACE/ARB + HCTZ. Goal <140/90 before resuming. Resume at reduced dose. Cardiology consult if refractory.",patient:"Blood pressure is very high. Cancer medicine will be paused until controlled. You may need multiple BP medicines."},
+          {grade:4,ctcae:"Life-threatening (malignant HTN, end-organ damage)",clinician:"Discontinue cabozantinib. IV antihypertensives (nicardipine, labetalol). ICU. Evaluate for PRES, cardiac damage, renal crisis.",patient:"This is a medical emergency. Go to the emergency room immediately."}
+        ]}
+      ]},
+      {system:"Renal",icon:"💧",effects:[
+        {name:"Nephrotoxicity / Creatinine Elevation",freq:"Uncommon as irAE (1–2%)",freqClass:"uncommon",gradeInfo:[
+          {grade:1,ctcae:"Creatinine 1–1.5× baseline",clinician:"Hydrate. Avoid nephrotoxins (NSAIDs, contrast). Monitor creatinine weekly. Continue both agents.",patient:"Kidney tests slightly off. Drink plenty of water and avoid ibuprofen/naproxen."},
+          {grade:2,ctcae:"Creatinine 1.5–3× baseline",clinician:"Hold nivolumab. UA, urine protein/creatinine ratio. Nephrology consult. If immune interstitial nephritis → prednisone 0.5–1mg/kg/day. Hold cabo if dehydrated.",patient:"Kidneys showing more stress. Medicines may be paused while team investigates. Extra fluids and close monitoring important."},
+          {grade:3,ctcae:"Creatinine 3–6× baseline; hospitalization",clinician:"Hold both agents. IV fluids. Urgent nephrology. Renal biopsy if unclear. Methylprednisolone 1–2mg/kg/day for immune nephritis. If refractory → mycophenolate.",patient:"Kidney function dropped significantly. You may need hospital care with IV fluids and special medicines."}
+        ]},
+        {name:"Proteinuria",freq:"Common (10–15%)",freqClass:"common",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"1+ dipstick or <1.0g/24h",clinician:"Monitor each cycle. Continue cabozantinib.",patient:"Small amount of protein in urine. Will be monitored at regular visits."},
+          {grade:2,ctcae:"2+ dipstick or 1.0–3.4g/24h",clinician:"24-hour urine. Continue cabo if <2g/24h. If >2g → hold cabo. Nephrology referral.",patient:"More protein in urine. You may need a 24-hour urine test. Medicine may be adjusted."},
+          {grade:3,ctcae:"≥3.5g/24h (nephrotic range)",clinician:"Hold cabozantinib. Urgent nephrology. Evaluate for TMA. Consider permanent discontinuation.",patient:"Kidneys losing too much protein. Cancer medicine paused and a kidney specialist involved."}
+        ]}
+      ]},
+      {system:"General / Constitutional",icon:"🔋",effects:[
+        {name:"Fatigue / Asthenia",freq:"Very Common (51%)",freqClass:"vcommon",gradeInfo:[
+          {grade:1,ctcae:"Fatigue relieved by rest",clinician:"Evaluate: thyroid, adrenal, anemia, depression, sleep. Encourage moderate exercise. Continue both agents.",patient:"Feeling more tired is very common. Light exercise (walking) can actually help. Rest when needed. Tell your team if it worsens."},
+          {grade:2,ctcae:"Not relieved by rest; limiting daily activities",clinician:"Full workup: TSH, cortisol, CBC, CMP, testosterone (males). Treat reversible causes. Consider cabo hold. Methylphenidate 5–10mg AM if other causes excluded.",patient:"Tiredness affects daily activities. Tell your team — there may be a treatable cause like thyroid changes or anemia. Dose might be adjusted."},
+          {grade:3,ctcae:"Limiting self-care",clinician:"Hold cabozantinib. Comprehensive endocrine panel. Evaluate for adrenal insufficiency. Dose reduction on resumption. Supportive care.",patient:"Fatigue is severe. Contact your care team today. Medicine needs to be paused."}
+        ]},
+        {name:"Dysgeusia (Taste Changes)",freq:"Common (24%)",freqClass:"common",source:"cabozantinib",gradeInfo:[
+          {grade:1,ctcae:"Altered taste, no diet change",clinician:"Oral hygiene. Zinc 25mg daily may help. Flavor-enhanced foods. No dose modification.",patient:"Foods may taste metallic or different. Try adding lemon, herbs, or spices. Zinc supplements may help. Use plastic utensils if you taste metal."},
+          {grade:2,ctcae:"Altered taste with diet change",clinician:"Nutritional counseling. Zinc supplementation. Monitor weight. Consider cabo hold if contributing to poor intake.",patient:"Taste changes affecting eating. Talk to your team about dietary strategies and supplements."}
+        ]}
+      ]}
+    ]
+  }
+};
+
+// Build bidirectional connections — if A connects to B, B also connects to A
+const reverseConns={};
+DATA.forEach(d=>{
+  (d.connections||[]).forEach(tid=>{
+    if(!reverseConns[tid]) reverseConns[tid]=[];
+    if(!reverseConns[tid].includes(d.id)) reverseConns[tid].push(d.id);
+  });
+});
+// Merge reverse connections into each node
+DATA.forEach(d=>{
+  const rev=reverseConns[d.id]||[];
+  rev.forEach(rid=>{
+    if(!d.connections) d.connections=[];
+    if(!d.connections.includes(rid)) d.connections.push(rid);
+  });
+});
+const cancerMap={}; CANCER_TYPES.forEach(ct=>cancerMap[ct.id]=ct);
+
+let selectedId=null, activeFilter=null, activeCancer=null, searchTerm="";
+
+function getCancerNodeSet(){ return activeCancer?new Set(cancerMap[activeCancer].nodes):null; }
+
+function buildCancerBar(){
+  const bar=document.getElementById("cancerBar");
+  let opts='<option value="">— Select a cancer type —</option>';
+  CANCER_TYPES.forEach(ct=>{opts+=`<option value="${ct.id}">${ct.name}</option>`;});
+  bar.innerHTML=`<span class="cancer-bar-label">🔬 Cancer Type:</span><select class="cancer-select" id="cancerSelect" onchange="selectCancer(this.value)">${opts}</select><button class="cancer-clear hidden" id="cancerClear" onclick="selectCancer('')" title="Clear">✕</button>`;
+}
+
+function selectCancer(ctId){
+  activeCancer=ctId||null; selectedId=null;
+  const sel=document.getElementById("cancerSelect"),clr=document.getElementById("cancerClear");
+  if(sel){sel.value=activeCancer||"";sel.classList.toggle("has-value",!!activeCancer);}
+  if(clr)clr.classList.toggle("hidden",!activeCancer);
+  const info=document.getElementById("cancerInfo");
+  if(activeCancer){
+    const ct=cancerMap[activeCancer];
+    info.classList.remove("hidden");
+    info.innerHTML=`<div class="cancer-info-icon">🔬</div><div style="flex:1"><div class="cancer-info-title">${ct.name}</div><div class="cancer-info-text">${ct.desc}</div><div class="cancer-info-nodes">${ct.nodes.length} nodes shown</div></div><button class="cancer-info-close" onclick="selectCancer('')">✕</button>`;
+  } else info.classList.add("hidden");
+  recalcHeight(); buildCards();
+}
+
+function recalcHeight(){
+  const h=document.querySelector(".header").offsetHeight;
+  const b=document.getElementById("cancerBar").offsetHeight;
+  const info=document.getElementById("cancerInfo");
+  const iH=info.classList.contains("hidden")?0:info.offsetHeight;
+  const bb=document.getElementById("backBar");
+  const bbH=bb.classList.contains("hidden")?0:bb.offsetHeight;
+  document.getElementById("mainArea").style.height=(window.innerHeight-h-b-iH-bbH)+"px";
+}
+
+function buildCards(){
+  const cancerNodes=getCancerNodeSet();
+  ["mechanism","biomarker","intervention","combination"].forEach(cat=>{
+    const container=document.getElementById("cards-"+cat);
+    container.innerHTML=""; let vis=0;
+    DATA.filter(d=>d.category===cat).forEach(item=>{
+      if(searchTerm){
+        const s=searchTerm.toLowerCase();
+        const cnames=(nodeToCancerTypes[item.id]||[]).map(cid=>cancerMap[cid].name+" "+cancerMap[cid].desc).join(" ");
+        const drugsStr=(item.drugs||[]).join(" ");
+        const hay=[item.name,item.short,item.detail,cnames,drugsStr,...(item.references||[]).map(r=>r.title+" "+r.synopsis)].join(" ").toLowerCase();
+        if(!hay.includes(s))return;
+      }
+      if(activeFilter&&item.category!==activeFilter)return;
+      if(cancerNodes&&!cancerNodes.has(item.id))return;
+      vis++;
+
+      const card=document.createElement("div");
+      card.className="card"; card.id="card-"+item.id; card.dataset.id=item.id;
+
+      // Cancer tags
+      const ctIds=nodeToCancerTypes[item.id]||[];
+      let tags="";
+      if(!activeCancer&&ctIds.length>0){
+        const shown=ctIds.slice(0,2).map(c=>`<span class="cancer-tag">${cancerMap[c].name}</span>`).join("");
+        const extra=ctIds.length>2?`<span class="cancer-tag">+${ctIds.length-2}</span>`:"";
+        tags=`<div class="card-cancer-tags">${shown}${extra}</div>`;
+      }
+
+      // Drug pills for combination cards
+      let drugPills="";
+      if(item.drugs&&item.drugs.length){
+        drugPills='<div class="combo-drugs">';
+        item.drugs.forEach((d,i)=>{
+          if(i>0) drugPills+='<span class="combo-plus">+</span>';
+          drugPills+=`<span class="combo-drug-pill">${d}</span>`;
+        });
+        drugPills+='</div>';
+      }
+
+      card.innerHTML=`<div class="card-inner"><div class="card-icon" id="icon-${item.id}">${ICONS[item.category]}</div><div style="flex:1;min-width:0"><div class="card-title" id="title-${item.id}">${item.name}</div><div class="card-short">${item.short}</div>${drugPills}${tags}</div></div>`;
+      card.addEventListener("click",()=>selectCard(item.id));
+      container.appendChild(card);
+    });
+    document.getElementById("count-"+cat).textContent="("+vis+")";
+  });
+  updateVisuals();
+}
+
+function selectCard(id){
+  selectedId=selectedId===id?null:id;
+  updateBackBar();
+  updateVisuals(); showDetail();
+  if(selectedId){
+    const item=dataMap[selectedId];
+    if(item)(item.connections||[]).forEach(tid=>{
+      const el=document.getElementById("card-"+tid);
+      if(el)el.scrollIntoView({behavior:"smooth",block:"nearest"});
+    });
+  }
+}
+
+function goBack(){
+  selectedId=null;
+  updateBackBar();
+  updateVisuals(); showDetail();
+}
+
+function updateBackBar(){
+  const bb=document.getElementById("backBar");
+  const ctx=document.getElementById("backContext");
+  if(selectedId&&activeCancer){
+    const item=dataMap[selectedId];
+    const ct=cancerMap[activeCancer];
+    bb.classList.remove("hidden");
+    ctx.textContent="Viewing "+item.name+" in "+ct.name+" — click Back to see all nodes";
+  } else if(selectedId){
+    const item=dataMap[selectedId];
+    bb.classList.remove("hidden");
+    ctx.textContent="Viewing "+item.name+" — click Back to see all nodes";
+  } else {
+    bb.classList.add("hidden");
+  }
+  recalcHeight();
+}
+
+function updateVisuals(){
+  const aid=selectedId;
+  const connected=aid&&dataMap[aid]?new Set(dataMap[aid].connections||[]):new Set();
+  document.querySelectorAll(".conn-badge,.conn-bar").forEach(el=>el.remove());
+
+  document.querySelectorAll(".card").forEach(card=>{
+    const id=card.dataset.id,item=dataMap[id]; if(!item)return;
+    const cat=item.category,isActive=aid===id,isConn=connected.has(id);
+    card.classList.remove("active-mechanism","active-biomarker","active-intervention","active-combination","connected-mechanism","connected-biomarker","connected-intervention","connected-combination","dimmed");
+    if(isActive)card.classList.add("active-"+cat);
+    else if(aid&&isConn)card.classList.add("connected-"+cat);
+    else if(aid&&!isConn)card.classList.add("dimmed");
+    const icon=document.getElementById("icon-"+id);
+    if(icon){icon.className="card-icon";if(isActive||isConn)icon.classList.add("lit-"+cat);}
+    const title=document.getElementById("title-"+id);
+    if(title){title.className="card-title";if(isActive||isConn)title.classList.add("lit-"+cat);}
+  });
+
+  if(aid&&dataMap[aid]){
+    const conns=(dataMap[aid].connections||[]).filter(tid=>document.getElementById("card-"+tid));
+    conns.forEach((tid,i)=>{
+      const card=document.getElementById("card-"+tid);
+      const t=dataMap[tid]; if(!card||!t)return;
+      const badge=document.createElement("div");
+      badge.className="conn-badge conn-badge-"+t.category; badge.textContent=(i+1);
+      card.appendChild(badge);
+      const bar=document.createElement("div");
+      bar.className="conn-bar conn-bar-"+t.category;
+      card.appendChild(bar);
+    });
+  }
+}
+
+let seViewMode = "clinician"; // "clinician" or "patient"
+
+function renderSideEffects(seData){
+  let html = `<div class="se-trial-badge">📊 ${seData.trial}</div>`;
+  html += `<div class="se-view-toggle">
+    <button class="se-view-btn ${seViewMode==='clinician'?'active':''}" onclick="event.stopPropagation();seViewMode='clinician';refreshSE()">🩺 Clinician</button>
+    <button class="se-view-btn ${seViewMode==='patient'?'active':''}" onclick="event.stopPropagation();seViewMode='patient';refreshSE()">👤 Patient</button>
+  </div>`;
+  seData.organs.forEach((org,oi)=>{
+    const effCount = org.effects.length;
+    html += `<div class="se-organ" id="se-organ-${oi}">
+      <div class="se-organ-header" onclick="event.stopPropagation();toggleOrgan(${oi})">
+        <span class="se-organ-icon">${org.icon}</span>
+        <span class="se-organ-name">${org.system}</span>
+        <span class="se-organ-count">${effCount} effect${effCount>1?'s':''}</span>
+        <span class="se-organ-arrow">▶</span>
+      </div>
+      <div class="se-organ-body">`;
+    if(org.hasSubmenu){
+      html += `<select class="se-skin-select" onchange="event.stopPropagation();showSkinEffect(${oi},this.value)">
+        <option value="">Select a specific condition…</option>`;
+      org.effects.forEach((eff,ei)=>{
+        html += `<option value="${ei}">${eff.name} — ${eff.freq}</option>`;
+      });
+      html += `</select><div id="se-skin-detail-${oi}"></div>`;
+    } else {
+      org.effects.forEach((eff,ei)=>{
+        html += renderEffect(eff, oi, ei);
+      });
+    }
+    html += `</div></div>`;
+  });
+  html += `<div class="se-mgmt-ref">📖 Management reference: <a href="${seData.mgmtRef.url}" target="_blank">${seData.mgmtRef.title} ↗</a></div>`;
+  return html;
+}
+
+function renderEffect(eff, oi, ei){
+  const freqCls = eff.freqClass || 'common';
+  const srcTag = eff.source ? `<span class="se-source-tag">${eff.source}</span>` : '';
+  let h = `<div class="se-effect" id="se-eff-${oi}-${ei}">
+    <div class="se-effect-header" onclick="event.stopPropagation();toggleEffect(${oi},${ei})">
+      <span class="se-effect-name">${eff.name}${srcTag}</span>
+      <span class="se-effect-freq se-freq-${freqCls}">${eff.freq}</span>
+      <span class="se-effect-arrow">▶</span>
+    </div>
+    <div class="se-effect-body">`;
+  eff.gradeInfo.forEach(g=>{
+    const mgmt = seViewMode==='clinician' ? g.clinician : g.patient;
+    h += `<div class="se-grade">
+      <div class="se-grade-header">
+        <span class="se-grade-badge se-grade-${g.grade}">Grade ${g.grade}</span>
+        <span class="se-grade-ctcae">${g.ctcae}</span>
+      </div>
+      <div class="se-grade-mgmt">${mgmt}</div>
+    </div>`;
+  });
+  h += `</div></div>`;
+  return h;
+}
+
+function toggleOrgan(oi){
+  document.getElementById('se-organ-'+oi).classList.toggle('open');
+}
+function toggleEffect(oi,ei){
+  document.getElementById('se-eff-'+oi+'-'+ei).classList.toggle('open');
+}
+function showSkinEffect(oi, val){
+  const container = document.getElementById('se-skin-detail-'+oi);
+  if(val===''){container.innerHTML='';return;}
+  const seData = SIDE_EFFECTS[selectedId];
+  const org = seData.organs[oi];
+  const eff = org.effects[parseInt(val)];
+  container.innerHTML = renderEffect(eff, oi, parseInt(val));
+  // Auto-expand
+  const el = document.getElementById('se-eff-'+oi+'-'+parseInt(val));
+  if(el) el.classList.add('open');
+}
+function refreshSE(){
+  const seData = SIDE_EFFECTS[selectedId];
+  if(!seData) return;
+  const seContainer = document.getElementById('se-content');
+  if(seContainer) seContainer.innerHTML = renderSideEffects(seData);
+}
+function switchDetailTab(tab){
+  document.querySelectorAll('.se-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  document.querySelectorAll('.se-tab-content').forEach(c=>c.classList.toggle('active',c.id==='tab-'+tab));
+}
+
+function showDetail(){
+  const panel=document.getElementById("detailPanel"),cols=document.getElementById("columns");
+  if(!selectedId){panel.classList.add("hidden");cols.classList.remove("with-panel");return;}
+  const item=dataMap[selectedId],cat=item.category;
+  const visibleConns=(item.connections||[]).map(id=>dataMap[id]).filter(ci=>ci&&document.getElementById("card-"+ci.id));
+  const ctIds=nodeToCancerTypes[item.id]||[];
+
+  let refs="";(item.references||[]).forEach(r=>{refs+=`<div class="ref-card"><a href="${r.url}" target="_blank" class="ref-link ref-link-${cat}">📄 ${r.title} ↗</a><p class="ref-synopsis">${r.synopsis}</p></div>`;});
+
+  let connHtml="";
+  if(visibleConns.length){
+    connHtml=`<div class="section-label">Connections (${visibleConns.length})</div><div class="conn-summary">`;
+    visibleConns.forEach((ci,i)=>{
+      connHtml+=`<div class="conn-summary-item" onclick="event.stopPropagation();selectCard('${ci.id}')"><div class="conn-num conn-num-${ci.category}">${i+1}</div><div style="flex:1;min-width:0"><div class="conn-summary-name conn-summary-name-${ci.category}">${ci.name}</div><div class="conn-summary-cat">${ci.category}</div></div></div>`;
+    });
+    connHtml+="</div>";
+  }
+
+  let drugsHtml="";
+  if(item.drugs){
+    drugsHtml=`<div class="section-label">Drug Components</div><div style="margin-bottom:14px">`;
+    item.drugs.forEach((d,i)=>{
+      const dtype=item.drugTypes?item.drugTypes[i]:"";
+      drugsHtml+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><div style="width:18px;height:18px;border-radius:50%;background:#A855F7;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;flex-shrink:0">${i+1}</div><div><div style="font-size:11.5px;font-weight:700;color:#A855F7">${d}</div><div style="font-size:9px;color:rgba(255,255,255,0.35);font-weight:600">${dtype}</div></div></div>`;
+    });
+    drugsHtml+="</div>";
+  }
+
+  let cchips="";
+  if(ctIds.length){
+    cchips=`<div class="section-label">Cancer Types</div><div class="conn-chips" style="margin-bottom:12px">`;
+    ctIds.forEach(c=>{cchips+=`<button class="cancer-chip" onclick="event.stopPropagation();selectCancer('${c}')">${cancerMap[c].name}</button>`;});
+    cchips+="</div>";
+  }
+
+  const hasSE = !!SIDE_EFFECTS[selectedId];
+  let tabsHtml = '';
+  if(hasSE){
+    tabsHtml = `<div class="se-tabs">
+      <button class="se-tab active" data-tab="overview" onclick="event.stopPropagation();switchDetailTab('overview')">Overview</button>
+      <button class="se-tab" data-tab="sideeffects" onclick="event.stopPropagation();switchDetailTab('sideeffects')">⚠ Side Effects</button>
+    </div>`;
+  }
+
+  const overviewContent = `
+    <p class="detail-text">${item.detail}</p>
+    ${drugsHtml}${connHtml}${cchips}
+    ${item.references?.length?`<div class="section-label">Key References</div>${refs}`:""}
+  `;
+
+  const seContent = hasSE ? renderSideEffects(SIDE_EFFECTS[selectedId]) : '';
+
+  panel.innerHTML=`
+    <button class="detail-close" onclick="selectCard(null)">×</button>
+    <div class="detail-badge badge-${cat}">${ICONS[cat]} ${cat.charAt(0).toUpperCase()+cat.slice(1)}</div>
+    <div class="detail-title">${item.name}</div>
+    ${tabsHtml}
+    <div class="se-tab-content active" id="tab-overview">${overviewContent}</div>
+    ${hasSE?`<div class="se-tab-content" id="tab-sideeffects"><div id="se-content">${seContent}</div></div>`:''}
+  `;
+  panel.classList.remove("hidden"); cols.classList.add("with-panel");
+}
+
+function toggleFilter(cat){
+  activeFilter=activeFilter===cat?null:cat;
+  document.querySelectorAll(".filter-btn").forEach(btn=>{btn.className="filter-btn"+(btn.dataset.cat===activeFilter?" active-"+activeFilter:"");});
+  buildCards();
+}
+
+document.getElementById("searchInput").addEventListener("input",e=>{searchTerm=e.target.value;buildCards()});
+window.addEventListener("resize",recalcHeight);
+
+buildCancerBar(); buildCards(); recalcHeight();
+</script>
+</body>
+</html>
